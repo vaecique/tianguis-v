@@ -16,11 +16,11 @@
   <nav id="menu-lateral" class="menu-lateral">
     <button id="btn-cerrar-menu" class="btn-cerrar-menu" aria-label="Cerrar menú">✕</button>
     <div class="menu-lateral-logo">Tianguis</div>
-    <button class="menu-item-grande" id="menu-btn-cuenta">👤 Mi cuenta</button>
+    <button class="menu-item-grande" id="menu-btn-cuenta">👤 Mi perfil</button>
     <button class="menu-item-grande" id="menu-btn-favoritos">
       ♥ Favoritos <span id="menu-contador-favoritos" class="menu-contador"></span>
     </button>
-    <button class="menu-item-grande" id="menu-btn-vendedor">🏪 Mi tienda</button>
+    <button class="menu-item-grande" id="menu-btn-vendedor">🚀 Quiero vender</button>
     <button class="menu-item-grande" id="menu-btn-repartidor" style="display:none;">🛵 Panel repartidor</button>
     <div class="menu-separador"></div>
     <button class="menu-item-chico" id="menu-btn-ayuda">Ayuda y tarifas de envío</button>
@@ -36,7 +36,7 @@
           <line x1="3" y1="18" x2="21" y2="18"></line>
         </svg>
       </button>
-      <button class="btn-mi-cuenta" id="btn-mi-cuenta">👤 Mi cuenta</button>
+      <button class="btn-mi-cuenta" id="btn-mi-cuenta">👤 Mi perfil</button>
       <div class="logo">Tianguis</div>
       <div class="subtitulo">Consumo local en Mérida · Piloto en Caucel</div>
     </header>
@@ -64,10 +64,11 @@
     <div class="tarjeta-mapa" id="tarjeta-mapa"></div>
   </div>
 
-  <!-- VISTA PERFIL DE TIENDA -->
+  <!-- VISTA PERFIL DE TIENDA (PÚBLICA) -->
   <div id="vista-perfil" class="vista-oculta">
     <button class="btn-volver" id="btn-volver-perfil">← Volver</button>
-    <div class="perfil-portada" id="perfil-portada">
+    <div class="perfil-portada-wrap">
+      <div class="perfil-portada" id="perfil-portada"></div>
       <div class="perfil-avatar" id="perfil-avatar"></div>
     </div>
     <div class="perfil-cuerpo" id="perfil-cuerpo"></div>
@@ -79,17 +80,19 @@
     <div class="vendedor-cuerpo">
       <h2 class="titulo-vista">Mi tienda en Tianguis</h2>
 
-      <div class="vendedor-titulo-seccion">Foto de portada y logo</div>
-      <label class="vendedor-portada-upload" id="portada-upload">
-        + Agregar foto de portada
-        <input type="file" accept="image/*" id="input-portada" style="display:none">
-      </label>
-      <label class="vendedor-avatar-upload" id="avatar-upload">
-        + Logo
-        <input type="file" accept="image/*" id="input-avatar" style="display:none">
-      </label>
+      <div class="vendedor-titulo-seccion">Foto principal del negocio (cuadrada 1:1) y logo</div>
+      <div class="vendedor-fotos-wrap">
+        <label class="vendedor-portada-upload" id="portada-upload">
+          + Foto cuadrada del negocio
+          <input type="file" accept="image/*" id="input-portada" style="display:none">
+        </label>
+        <label class="vendedor-avatar-upload" id="avatar-upload">
+          + Logo
+          <input type="file" accept="image/*" id="input-avatar" style="display:none">
+        </label>
+      </div>
 
-      <div class="vendedor-titulo-seccion">Nombre del negocio *</div>
+      <div class="vendedor-titulo-seccion">Nombre del emprendimiento *</div>
       <input type="text" class="campo" id="input-nombre-negocio" placeholder="Ej. iuku, Frutería Doña Mary...">
 
       <div class="vendedor-titulo-seccion">Categoría principal *</div>
@@ -100,35 +103,115 @@
       <select class="campo" id="input-categoria-2"></select>
       <select class="campo" id="input-subcategoria-2"></select>
 
-      <div class="vendedor-titulo-seccion">WhatsApp (10 dígitos) *</div>
+      <div class="vendedor-titulo-seccion">WhatsApp del negocio (10 dígitos) *</div>
       <input type="tel" class="campo" id="input-whatsapp" placeholder="Ej. 9991234567">
 
-      <div class="vendedor-titulo-seccion">Descripción</div>
-      <textarea class="campo" id="input-descripcion" placeholder="¿Qué vendes? ¿Cuáles son tus horarios?"></textarea>
+      <div class="vendedor-titulo-seccion">¿A qué te dedicas?</div>
+      <textarea class="campo" id="input-descripcion" placeholder="Cuéntale a la gente qué vendes y tus horarios..."></textarea>
 
-      <div class="vendedor-titulo-seccion">Ubicación de recolección (arrastra el pin o usa tu GPS) *</div>
-      <button type="button" class="btn-secundario" id="btn-gps-tienda" style="width:100%; margin-bottom:8px;">📍 Usar mi ubicación actual</button>
-      <div id="mapa-picker" class="mapa-picker"></div>
-      <div id="picker-coords-texto" class="nota-chica">Arrastra el pin hasta tu negocio.</div>
-
-      <div class="vendedor-titulo-seccion">Producto estrella (opcional)</div>
-      <input type="text" class="campo" id="input-estrella" placeholder="Ej. Micas de privacidad, Aguacate hass...">
-
-      <div class="vendedor-titulo-seccion">Catálogo rápido (opcional)</div>
-      <div class="nota-chica">Si tus precios cambian cada semana, puedes dejar esto vacío y cotizar directo en el chat.</div>
-      <div class="form-producto">
-        <input type="text" class="campo" id="input-producto-nombre" placeholder="Nombre del producto">
-        <input type="text" class="campo" id="input-producto-precio" placeholder="Precio opcional (ej. $149 o Según día)">
-        <button type="button" class="btn-secundario" id="btn-agregar-producto">+ Agregar producto</button>
+      <!-- MODALIDAD DE UBICACIÓN -->
+      <div class="vendedor-titulo-seccion">¿Cómo funciona tu ubicación? *</div>
+      <div class="selector-tarjetas" id="selector-ubicacion">
+        <button type="button" class="opcion-card activa" data-ubicacion="fijo">
+          <strong>📍 Negocio fijo</strong>
+          <span>Siempre en el mismo punto</span>
+        </button>
+        <button type="button" class="opcion-card" data-ubicacion="dias">
+          <strong>🗓️ Por días (Tianguis)</strong>
+          <span>Distintos puntos en la semana</span>
+        </button>
+        <button type="button" class="opcion-card" data-ubicacion="hora">
+          <strong>🚐 Por hora / Rodante</strong>
+          <span>Actualizas tu GPS al momento</span>
+        </button>
       </div>
-      <div class="lista-productos-vendedor" id="lista-productos-vendedor"></div>
+
+      <!-- Ubicación: Fijo -->
+      <div id="panel-ubicacion-fijo" class="subpanel">
+        <button type="button" class="btn-secundario" id="btn-gps-tienda" style="width:100%; margin-bottom:8px;">📍 Usar mi ubicación actual</button>
+        <div id="mapa-picker" class="mapa-picker"></div>
+        <div id="picker-coords-texto" class="nota-chica">Arrastra el pin hasta tu negocio.</div>
+      </div>
+
+      <!-- Ubicación: Por días (7 links de Google Maps) -->
+      <div id="panel-ubicacion-dias" class="subpanel" style="display:none;">
+        <div class="nota-chica" style="margin-bottom:8px;">Pega el link de Google Maps de los días que abres (deja vacíos los días que descansas):</div>
+        <div id="inputs-dias-semana" class="dias-semana-grid"></div>
+      </div>
+
+      <!-- Ubicación: Por hora -->
+      <div id="panel-ubicacion-hora" class="subpanel" style="display:none;">
+        <div class="nota-chica">Ideal para cafeterías rodantes o puestos móviles. Cada vez que te muevas, pulsa este botón para actualizar tu punto en el mapa:</div>
+        <button type="button" class="btn-guardar" id="btn-gps-hora" style="margin-top:10px; background:var(--cta);">📍 Actualizar mi ubicación ahora</button>
+        <div id="hora-coords-texto" class="nota-chica" style="margin-top:6px;">Sin ubicación actualizada aún.</div>
+      </div>
+
+      <!-- TIPO DE NEGOCIO -->
+      <div class="vendedor-titulo-seccion">¿Cómo manejas tus productos? *</div>
+      <div class="selector-tarjetas" id="selector-tipo-negocio">
+        <button type="button" class="opcion-card activa" data-tipo="catalogo">
+          <strong>📦 Catálogo estable</strong>
+          <span>Precios fijos / Google Sheets</span>
+        </button>
+        <button type="button" class="opcion-card" data-tipo="variable">
+          <strong>🥑 Precio variable</strong>
+          <span>Frutas, panadería, cotización</span>
+        </button>
+        <button type="button" class="opcion-card" data-tipo="diario">
+          <strong>✨ Cambios diarios</strong>
+          <span>Paca, piezas únicas (Historias 24h)</span>
+        </button>
+      </div>
+
+      <!-- Tipo 1: Catálogo estable + Google Sheets -->
+      <div id="panel-tipo-catalogo" class="subpanel">
+        <div class="caja-sheets">
+          <div style="font-weight:600; font-size:13.5px;">📊 Vincular hoja de Google Sheets (estilo WooCommerce)</div>
+          <div class="nota-chica">En tu Sheet ve a <em>Archivo → Compartir → Publicar en la web → CSV</em> y pega el enlace aquí. Detecta automáticamente: Código, Categoría, Nombre de producto, Modelo, Variante, Precio y Stock.</div>
+          <input type="url" class="campo" id="input-sheets-url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv">
+          <button type="button" class="btn-secundario" id="btn-sync-sheets" style="width:100%;">🔄 Sincronizar catálogo desde Sheets</button>
+          <div id="sheets-estado" class="nota-chica"></div>
+        </div>
+
+        <div class="vendedor-titulo-seccion">O agrega productos manualmente</div>
+        <div class="form-producto">
+          <input type="text" class="campo" id="input-producto-nombre" placeholder="Nombre del producto">
+          <input type="text" class="campo" id="input-producto-precio" placeholder="Precio (ej. $199)">
+          <button type="button" class="btn-secundario" id="btn-agregar-producto">+ Agregar producto</button>
+        </div>
+        <div class="lista-productos-vendedor" id="lista-productos-vendedor"></div>
+      </div>
+
+      <!-- Tipo 2: Precio variable / Disponibilidad -->
+      <div id="panel-tipo-variable" class="subpanel" style="display:none;">
+        <div class="nota-chica">Tus clientes verán tus productos de referencia sin precio fijo y podrán cotizar al día contigo por chat.</div>
+        <div class="vendedor-titulo-seccion">Producto estrella</div>
+        <input type="text" class="campo" id="input-estrella" placeholder="Ej. Aguacate hass, Pan de masa madre...">
+        <div class="vendedor-titulo-seccion">Lista de productos que sueles manejar</div>
+        <div class="form-producto">
+          <input type="text" class="campo" id="input-var-nombre" placeholder="Ej. Tomate, Limón, Miel...">
+          <button type="button" class="btn-secundario" id="btn-agregar-var">+ Agregar a referencia</button>
+        </div>
+        <div class="lista-productos-vendedor" id="lista-productos-variable"></div>
+      </div>
+
+      <!-- Tipo 3: Cambios diarios (Historias 24h) -->
+      <div id="panel-tipo-diario" class="subpanel" style="display:none;">
+        <div class="nota-chica">Sube fotos de lo que tienes hoy. Cada historia dura 24 horas y desaparece automáticamente.</div>
+        <input type="text" class="campo" id="input-historia-nota" placeholder="Texto corto o precio (ej. Chamarra mezclilla M - $180)">
+        <label class="btn-lo-del-dia" style="display:block; text-align:center; margin-top:8px;">
+          📸 Subir foto de lo de hoy (24h)
+          <input type="file" accept="image/*" id="input-historia-foto" style="display:none">
+        </label>
+        <div id="lista-historias-vendedor" class="historias-grid"></div>
+      </div>
 
       <button type="button" class="btn-guardar" id="btn-guardar-tienda">Guardar mi tienda</button>
       <div class="guardado-nota" id="guardado-nota-tienda"></div>
     </div>
   </div>
 
-  <!-- VISTA CUENTA (LOGIN / REGISTRO / PERFIL) -->
+  <!-- VISTA PERFIL DE USUARIO (SOLO DATOS PERSONALES) -->
   <div id="vista-cuenta" class="vista-oculta">
     <button class="btn-volver" id="btn-volver-cuenta">← Volver</button>
     <div class="cuenta-cuerpo">
@@ -148,7 +231,7 @@
           <input type="text" class="campo" id="login-usuario" placeholder="Nombre de usuario (sin espacios)">
           <input type="password" class="campo" id="login-password" placeholder="Contraseña">
           <div class="cuenta-error" id="login-error"></div>
-          <button type="submit" class="btn-guardar" id="btn-login">Entrar</button>
+          <button type="submit" class="btn-guardar">Entrar</button>
         </form>
 
         <form id="form-registro" style="display:none;">
@@ -156,17 +239,36 @@
           <input type="tel" class="campo" id="registro-celular" placeholder="Celular / WhatsApp (10 dígitos)">
           <input type="password" class="campo" id="registro-password" placeholder="Contraseña (mínimo 6 caracteres)">
           <div class="cuenta-error" id="registro-error"></div>
-          <button type="submit" class="btn-guardar" id="btn-registro">Crear mi cuenta</button>
+          <button type="submit" class="btn-guardar">Crear mi cuenta</button>
         </form>
       </div>
 
-      <!-- Autenticado -->
+      <!-- Autenticado (solo datos de perfil personal) -->
       <div id="cuenta-perfil" style="display:none;">
-        <div class="perfil-nombre" id="cuenta-nombre-usuario"></div>
-        <div class="nota-chica" id="cuenta-celular-texto" style="margin-bottom:16px;"></div>
+        <h2 class="titulo-vista">Mi perfil</h2>
+        <div class="perfil-nombre" id="cuenta-nombre-usuario" style="margin-bottom:14px;"></div>
 
-        <button type="button" class="btn-guardar" id="btn-ir-a-vendedor">🏪 Administrar mi tienda</button>
+        <div class="vendedor-titulo-seccion">Tu WhatsApp / Celular</div>
+        <input type="tel" class="campo" id="cuenta-input-celular" placeholder="10 dígitos">
+
+        <button type="button" class="btn-guardar" id="btn-guardar-perfil-usuario">Guardar cambios</button>
+        <div class="guardado-nota" id="cuenta-guardado-nota"></div>
+
         <button type="button" class="btn-cerrar-sesion" id="btn-cerrar-sesion">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN: PASAR A VENDEDOR -->
+  <div id="modal-quiero-vender" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja">
+      <h3 style="margin-bottom:8px; font-size:18px;">🚀 ¿Quieres vender en Tianguis?</h3>
+      <p style="font-size:13.5px; color:var(--texto-tenue); line-height:1.5;">
+        Estás a punto de activar tu perfil de vendedor. Tianguis es exclusivo para pequeños negocios, consumo local y emprendedores independientes.
+      </p>
+      <div class="modal-recorte-botones" style="margin-top:18px;">
+        <button type="button" id="btn-cancelar-vender" class="btn-secundario">Cancelar</button>
+        <button type="button" id="btn-confirmar-vender" class="btn-guardar">Sí, registrar mi negocio</button>
       </div>
     </div>
   </div>
