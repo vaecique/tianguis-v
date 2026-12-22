@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tianguis — Consumo local en Mérida</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- MENÚ LATERAL -->
+  <div id="menu-overlay" class="menu-overlay"></div>
+  <nav id="menu-lateral" class="menu-lateral">
+    <button id="btn-cerrar-menu" class="btn-cerrar-menu" aria-label="Cerrar menú">✕</button>
+    <div class="menu-lateral-logo">Tianguis</div>
+    <button class="menu-item-grande" id="menu-btn-cuenta">👤 Mi cuenta</button>
+    <button class="menu-item-grande" id="menu-btn-favoritos">
+      ♥ Favoritos <span id="menu-contador-favoritos" class="menu-contador"></span>
+    </button>
+    <button class="menu-item-grande" id="menu-btn-vendedor">🏪 Mi tienda</button>
+    <button class="menu-item-grande" id="menu-btn-repartidor" style="display:none;">🛵 Panel repartidor</button>
+    <div class="menu-separador"></div>
+    <button class="menu-item-chico" id="menu-btn-ayuda">Ayuda y tarifas de envío</button>
+  </nav>
+
+  <!-- VISTA PRINCIPAL -->
+  <div id="vista-principal">
+    <header>
+      <button class="btn-menu-hamburguesa" id="btn-menu-hamburguesa" aria-label="Abrir menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <button class="btn-mi-cuenta" id="btn-mi-cuenta">👤 Mi cuenta</button>
+      <div class="logo">Tianguis</div>
+      <div class="subtitulo">Consumo local en Mérida · Piloto en Caucel</div>
+    </header>
+
+    <div class="buscador">
+      <button class="burbuja-buscar" id="btn-buscar" aria-label="Buscar producto o tienda">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+      <input type="text" id="buscador-input" autocomplete="off" class="buscador-input" placeholder="Busca tienda o producto (ej. aguacate, fundas, tacos)...">
+    </div>
+
+    <div class="categorias" id="categorias"></div>
+    <div class="subcategorias" id="subcategorias"></div>
+
+    <div class="toggle-vista">
+      <button id="btn-vista-lista" class="activo">📋 Lista</button>
+      <button id="btn-vista-mapa">🗺️ Mapa</button>
+    </div>
+
+    <main id="lista-tiendas"></main>
+    <div id="mapa-contenedor"></div>
+    <div class="tarjeta-mapa" id="tarjeta-mapa"></div>
+  </div>
+
+  <!-- VISTA PERFIL DE TIENDA -->
+  <div id="vista-perfil" class="vista-oculta">
+    <button class="btn-volver" id="btn-volver-perfil">← Volver</button>
+    <div class="perfil-portada" id="perfil-portada">
+      <div class="perfil-avatar" id="perfil-avatar"></div>
+    </div>
+    <div class="perfil-cuerpo" id="perfil-cuerpo"></div>
+  </div>
+
+  <!-- VISTA VENDEDOR (CREAR / EDITAR TIENDA) -->
+  <div id="vista-vendedor" class="vista-oculta">
+    <button class="btn-volver" id="btn-volver-vendedor">← Volver al mercado</button>
+    <div class="vendedor-cuerpo">
+      <h2 class="titulo-vista">Mi tienda en Tianguis</h2>
+
+      <div class="vendedor-titulo-seccion">Foto de portada y logo</div>
+      <label class="vendedor-portada-upload" id="portada-upload">
+        + Agregar foto de portada
+        <input type="file" accept="image/*" id="input-portada" style="display:none">
+      </label>
+      <label class="vendedor-avatar-upload" id="avatar-upload">
+        + Logo
+        <input type="file" accept="image/*" id="input-avatar" style="display:none">
+      </label>
+
+      <div class="vendedor-titulo-seccion">Nombre del negocio *</div>
+      <input type="text" class="campo" id="input-nombre-negocio" placeholder="Ej. iuku, Frutería Doña Mary...">
+
+      <div class="vendedor-titulo-seccion">Categoría principal *</div>
+      <select class="campo" id="input-categoria-1"></select>
+      <select class="campo" id="input-subcategoria-1"></select>
+
+      <div class="vendedor-titulo-seccion">Segunda categoría (opcional)</div>
+      <select class="campo" id="input-categoria-2"></select>
+      <select class="campo" id="input-subcategoria-2"></select>
+
+      <div class="vendedor-titulo-seccion">WhatsApp (10 dígitos) *</div>
+      <input type="tel" class="campo" id="input-whatsapp" placeholder="Ej. 9991234567">
+
+      <div class="vendedor-titulo-seccion">Descripción</div>
+      <textarea class="campo" id="input-descripcion" placeholder="¿Qué vendes? ¿Cuáles son tus horarios?"></textarea>
+
+      <div class="vendedor-titulo-seccion">Ubicación de recolección (arrastra el pin o usa tu GPS) *</div>
+      <button type="button" class="btn-secundario" id="btn-gps-tienda" style="width:100%; margin-bottom:8px;">📍 Usar mi ubicación actual</button>
+      <div id="mapa-picker" class="mapa-picker"></div>
+      <div id="picker-coords-texto" class="nota-chica">Arrastra el pin hasta tu negocio.</div>
+
+      <div class="vendedor-titulo-seccion">Producto estrella (opcional)</div>
+      <input type="text" class="campo" id="input-estrella" placeholder="Ej. Micas de privacidad, Aguacate hass...">
+
+      <div class="vendedor-titulo-seccion">Catálogo rápido (opcional)</div>
+      <div class="nota-chica">Si tus precios cambian cada semana, puedes dejar esto vacío y cotizar directo en el chat.</div>
+      <div class="form-producto">
+        <input type="text" class="campo" id="input-producto-nombre" placeholder="Nombre del producto">
+        <input type="text" class="campo" id="input-producto-precio" placeholder="Precio opcional (ej. $149 o Según día)">
+        <button type="button" class="btn-secundario" id="btn-agregar-producto">+ Agregar producto</button>
+      </div>
+      <div class="lista-productos-vendedor" id="lista-productos-vendedor"></div>
+
+      <button type="button" class="btn-guardar" id="btn-guardar-tienda">Guardar mi tienda</button>
+      <div class="guardado-nota" id="guardado-nota-tienda"></div>
+    </div>
+  </div>
+
+  <!-- VISTA CUENTA (LOGIN / REGISTRO / PERFIL) -->
+  <div id="vista-cuenta" class="vista-oculta">
+    <button class="btn-volver" id="btn-volver-cuenta">← Volver</button>
+    <div class="cuenta-cuerpo">
+      <!-- Invitado -->
+      <div id="cuenta-invitado">
+        <div class="cuenta-encabezado">
+          <div class="logo" style="margin-left:0;">Tianguis</div>
+          <p>Consumo local y envíos directos en Mérida</p>
+        </div>
+
+        <div class="cuenta-toggle">
+          <button id="btn-toggle-login" class="activo">Iniciar sesión</button>
+          <button id="btn-toggle-registro">Crear cuenta</button>
+        </div>
+
+        <form id="form-login">
+          <input type="text" class="campo" id="login-usuario" placeholder="Nombre de usuario (sin espacios)">
+          <input type="password" class="campo" id="login-password" placeholder="Contraseña">
+          <div class="cuenta-error" id="login-error"></div>
+          <button type="submit" class="btn-guardar" id="btn-login">Entrar</button>
+        </form>
+
+        <form id="form-registro" style="display:none;">
+          <input type="text" class="campo" id="registro-usuario" placeholder="Elige un nombre de usuario (ej. eliud)">
+          <input type="tel" class="campo" id="registro-celular" placeholder="Celular / WhatsApp (10 dígitos)">
+          <input type="password" class="campo" id="registro-password" placeholder="Contraseña (mínimo 6 caracteres)">
+          <div class="cuenta-error" id="registro-error"></div>
+          <button type="submit" class="btn-guardar" id="btn-registro">Crear mi cuenta</button>
+        </form>
+      </div>
+
+      <!-- Autenticado -->
+      <div id="cuenta-perfil" style="display:none;">
+        <div class="perfil-nombre" id="cuenta-nombre-usuario"></div>
+        <div class="nota-chica" id="cuenta-celular-texto" style="margin-bottom:16px;"></div>
+
+        <button type="button" class="btn-guardar" id="btn-ir-a-vendedor">🏪 Administrar mi tienda</button>
+        <button type="button" class="btn-cerrar-sesion" id="btn-cerrar-sesion">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RECORTE DE IMÁGENES -->
+  <div id="modal-recorte" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja">
+      <div class="recorte-visor" id="recorte-visor">
+        <img id="recorte-imagen" src="" draggable="false" alt="">
+      </div>
+      <input type="range" id="recorte-zoom" min="100" max="300" value="100">
+      <div class="modal-recorte-botones">
+        <button type="button" id="btn-recorte-cancelar" class="btn-secundario">Cancelar</button>
+        <button type="button" id="btn-recorte-confirmar" class="btn-guardar">Usar esta parte</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
