@@ -107,7 +107,14 @@ function calcularDistanciaKm(lat1, lng1, lat2, lng2) {
 
 function calcularTarifaEnvio(km) {
   if (km === null || km === undefined) return null;
+  if (km > 20) return "cotizar";
   return Math.max(19, Math.round(km * 6.666));
+}
+
+function textoEnvioCorto(costo) {
+  if (costo === null || costo === undefined) return "";
+  if (costo === "cotizar") return "Envío: cotizar con tienda";
+  return `Envío est. $${costo}`;
 }
 
 function textoDistancia(km) {
