@@ -555,7 +555,7 @@ function abrirDetalleProducto(p) {
     ? `<img src="${p.foto}" style="max-width:100%; max-height:60vh; object-fit:contain; border-radius:12px;" alt="${p.nombre}">`
     : "";
   document.getElementById("detalle-prod-nombre").textContent = p.nombre;
-  document.getElementById("detalle-prod-precio").textContent = p.precio || "Cotizar en chat";
+ document.getElementById("detalle-prod-precio").textContent = formatearPrecio(p.precio);
   document.getElementById("detalle-prod-estado").innerHTML = badgeEstadoHTML(p.estado);
   document.getElementById("modal-producto-detalle").style.display = "flex";
 }
@@ -655,13 +655,15 @@ function abrirPerfilTienda(t) {
     t.catalogoSimple.forEach(p => {
       const card = document.createElement("div"); card.className = "prod-card";
       card.innerHTML = `
-        <div class="prod-card-img-box">${p.foto ? `<img src="${p.foto}" alt="${p.nombre}">` : "🛍️"}</div>
-        <div class="prod-card-body">
-          ${badgeEstadoHTML(p.estado)}
-          <div class="prod-card-nombre">${p.nombre}</div>
-          <div class="prod-card-precio">${p.precio || "Cotizar"}</div>
-        </div>
-      `;
+  <div class="prod-card-img-box">${p.foto ? `<img src="${p.foto}" alt="${p.nombre}">` : "🛍️"}</div>
+  <div class="prod-card-body">
+    ${badgeEstadoHTML(p.estado)}
+    <div class="prod-card-fila">
+      <div class="prod-card-precio">${formatearPrecio(p.precio)}</div>
+      <div class="prod-card-nombre">${p.nombre}</div>
+    </div>
+  </div>
+`;
       card.onclick = () => abrirDetalleProducto(p);
       grid.appendChild(card);
     });
