@@ -16,12 +16,9 @@ import {
 const LAT_DEFAULT = 21.00728;
 const LNG_DEFAULT = -89.70592;
 const DIAS_SEMANA = [
-  { key: "lunes", label: "Lunes" },
-  { key: "martes", label: "Martes" },
-  { key: "miercoles", label: "Miércoles" },
-  { key: "jueves", label: "Jueves" },
-  { key: "viernes", label: "Viernes" },
-  { key: "sabado", label: "Sábado" },
+  { key: "lunes", label: "Lunes" }, { key: "martes", label: "Martes" },
+  { key: "miercoles", label: "Miércoles" }, { key: "jueves", label: "Jueves" },
+  { key: "viernes", label: "Viernes" }, { key: "sabado", label: "Sábado" },
   { key: "domingo", label: "Domingo" }
 ];
 const MAP_DIA_JS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
@@ -84,18 +81,19 @@ let mapa = null;
 let marcadoresActuales = [];
 let negocioSeleccionadoEnMapa = null;
 
-// Estado del formulario de vendedor
+// Estado vendedor
+let esRegistroNuevo = false;
 let mapaPicker = null;
 let marcadorPicker = null;
 let pickerCoords = { lat: LAT_DEFAULT, lng: LNG_DEFAULT };
 let tipoUbicacionActual = "fijo";
 let tipoNegocioActual = "catalogo";
-let productosManuales = [];
-let productosVariable = [];
-let catalogoSheets = []; // [{ codigo, categoria, nombre, modelo, variante, precio, stock }]
+let catalogoSimple = [];   // [{ nombre, precio, estado, foto }]
+let catalogoSheets = [];   // [{ codigo, categoria, nombre, modelo, variante, precio, stock }]
 let historiasVendedor = []; // [{ img, nota, expiraEn }]
 let fotoPortadaBase64 = null;
 let fotoPerfilBase64 = null;
+let tempProdFotoBase64 = null;
 
 // ============================================
 // UTILIDADES
@@ -138,14 +136,19 @@ function obtenerCoordsActivasTienda(t) {
   return (t.lat && t.lng) ? { lat: t.lat, lng: t.lng } : null;
 }
 
+function badgeEstadoHTML(estado) {
+  if (estado === "agotado") return `<span class="badge-estado badge-agotado">Agotado</span>`;
+  if (estado === "temporada") return `<span class="badge-estado badge-temporada">Por temporada</span>`;
+  return `<span class="badge-estado badge-disponible">Disponible</span>`;
+}
+
 function emojiDeCategoria(nombre) {
   const c = categorias.find(x => x.nombre === nombre);
   return c ? c.emoji : "";
 }
 
 function textoCategorias(t) {
-  const cats = t.categorias || [];
-  const subs = t.subcategorias || [];
+  const cats = t.categorias || [], subs = t.subcategorias || [];
   if (!cats.length) return "Sin categoría";
   return cats.map((cat, i) => `${emojiDeCategoria(cat)} ${cat}${subs[i] ? " · " + subs[i] : ""}`).join(" / ");
 }
@@ -159,8 +162,30 @@ function mostrarVista(nombre) {
   window.scrollTo(0, 0);
 }
 
+// Comprime conservando la relación de aspecto ORIGINAL (vertical, horizontal o cuadrada)
+function comprimirImagenOriginal(archivo, maxLado = 720, calidad = 0.72) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w > maxLado || h > maxLado) {
+        if (w >= h) { h = Math.round(h * (maxLado / w)); w = maxLado; }
+        else { w = Math.round(w * (maxLado / h)); h = maxLado; }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", calidad));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
 // ============================================
-// PARSER CSV PARA GOOGLE SHEETS (ESTILO WOOCOMMERCE)
+// PARSERS CSV (GOOGLE SHEETS AVANZADO Y SIMPLE)
 // ============================================
 function parseCSV(texto) {
   const filas = [];
@@ -194,61 +219,73 @@ function parsePrecio(str) {
   return isNaN(num) ? null : num;
 }
 
-async function sincronizarGoogleSheets(url) {
+async function sincronizarSheetsAvanzado(url) {
   const estado = document.getElementById("sheets-estado");
-  if (!url) { estado.textContent = "Pega primero el enlace CSV publicado de tu Google Sheet."; return; }
-  estado.textContent = "⏳ Leyendo hoja de Google Sheets...";
-
+  if (!url) { estado.textContent = "Pega primero el enlace CSV publicado."; return; }
+  estado.textContent = "⏳ Sincronizando...";
   try {
     const resp = await fetch(url);
-    if (!resp.ok) throw new Error("No se pudo descargar el CSV");
-    const csv = await resp.text();
-    const filas = parseCSV(csv);
-    if (filas.length < 2) throw new Error("La hoja está vacía.");
-
+    const filas = parseCSV(await resp.text());
+    if (filas.length < 2) throw new Error("Vacío");
     const headers = filas[0].map(normalizarHeader);
     const idx = (claves) => headers.findIndex(h => claves.some(k => h.includes(k)));
-
-    const iCod = idx(["codigo", "sku"]);
-    const iCat = idx(["categoria"]);
-    const iNom = idx(["nombre", "producto"]);
-    const iMod = idx(["modelo"]);
-    const iVar = idx(["variante", "color", "talla"]);
-    const iPre = idx(["precio"]);
-    const iStk = idx(["stock", "existencia", "cantidad", "inventario"]);
-
-    if (iNom === -1) throw new Error("No encontré la columna 'Nombre de producto'.");
+    const iCod = idx(["codigo", "sku"]), iCat = idx(["categoria"]), iNom = idx(["nombre", "producto"]);
+    const iMod = idx(["modelo"]), iVar = idx(["variante", "color", "talla"]), iPre = idx(["precio"]), iStk = idx(["stock", "existencia", "cantidad"]);
+    if (iNom === -1) throw new Error("Falta columna Nombre");
 
     const items = [];
     for (let r = 1; r < filas.length; r++) {
-      const f = filas[r];
-      const nombre = f[iNom] || "";
+      const f = filas[r], nombre = f[iNom] || "";
       if (!nombre) continue;
       const precio = iPre !== -1 ? parsePrecio(f[iPre]) : null;
       const modelo = iMod !== -1 ? (f[iMod] || "") : "";
       const variante = iVar !== -1 ? (f[iVar] || "") : "";
       const stockRaw = iStk !== -1 ? f[iStk] : "";
       const stock = stockRaw !== "" ? parseInt(stockRaw, 10) : null;
-
-      // Saltamos filas "padre" sin precio ni modelo/variante (como IUKU0001 si solo es encabezado de grupo)
       if (precio === null && !modelo && !variante) continue;
-
-      items.push({
-        codigo: iCod !== -1 ? (f[iCod] || "") : "",
-        categoria: iCat !== -1 ? (f[iCat] || "") : "",
-        nombre,
-        modelo,
-        variante,
-        precio,
-        stock: isNaN(stock) ? null : stock
-      });
+      items.push({ codigo: iCod !== -1 ? (f[iCod] || "") : "", categoria: iCat !== -1 ? (f[iCat] || "") : "", nombre, modelo, variante, precio, stock: isNaN(stock) ? null : stock });
     }
-
     catalogoSheets = items;
-    estado.textContent = `✓ ${items.length} variantes sincronizadas correctamente. Recuerda guardar tu tienda.`;
-  } catch (err) {
-    console.error(err);
+    estado.textContent = `✓ ${items.length} variantes cargadas. Guarda los cambios de tu tienda.`;
+  } catch {
     estado.textContent = "✕ Error al leer el Sheet. Verifica que esté publicado en la web como CSV.";
+  }
+}
+
+async function sincronizarSheetsSimple(url) {
+  const estado = document.getElementById("sheets-simple-estado");
+  if (!url) { estado.textContent = "Pega primero el enlace CSV publicado."; return; }
+  estado.textContent = "⏳ Actualizando precios...";
+  try {
+    const resp = await fetch(url);
+    const filas = parseCSV(await resp.text());
+    if (filas.length < 2) throw new Error("Vacío");
+    const headers = filas[0].map(normalizarHeader);
+    const idx = (claves) => headers.findIndex(h => claves.some(k => h.includes(k)));
+    const iNom = idx(["nombre", "producto"]), iPre = idx(["precio"]), iEst = idx(["estado", "disponib"]);
+    if (iNom === -1) throw new Error("Falta columna Nombre");
+
+    let actualizados = 0;
+    for (let r = 1; r < filas.length; r++) {
+      const f = filas[r], nombre = f[iNom] || "";
+      if (!nombre) continue;
+      const precio = iPre !== -1 ? (f[iPre] || "") : "";
+      const estRaw = iEst !== -1 ? normalizarHeader(f[iEst]) : "disponible";
+      const est = estRaw.includes("agot") ? "agotado" : estRaw.includes("temp") ? "temporada" : "disponible";
+
+      const existente = catalogoSimple.find(p => normalizarHeader(p.nombre) === normalizarHeader(nombre));
+      if (existente) {
+        if (precio) existente.precio = precio;
+        existente.estado = est;
+      } else {
+        catalogoSimple.push({ nombre, precio, estado: est, foto: null });
+      }
+      actualizados++;
+    }
+    dibujarCatalogoSimpleVendedor();
+    estado.textContent = `✓ ${actualizados} productos actualizados. Recuerda guardar los cambios.`;
+  } catch {
+    estado.textContent = "✕ Error al leer el Sheet simple.";
   }
 }
 
@@ -262,21 +299,14 @@ function usuarioAEmail(u) {
 onAuthStateChanged(auth, async (user) => {
   usuarioActual = user;
   const btnMenuVendedor = document.getElementById("menu-btn-vendedor");
-
   if (user) {
     const snap = await getDoc(doc(db, "usuarios", user.uid));
-    perfilUsuario = snap.exists() ? snap.data() : {
-      nombreUsuario: user.email.split("@")[0],
-      celular: "",
-      favoritos: [],
-      roles: { comprador: true, vendedor: false, repartidor: false }
-    };
+    perfilUsuario = snap.exists() ? snap.data() : { nombreUsuario: user.email.split("@")[0], celular: "", favoritos: [], roles: { comprador: true, vendedor: false, repartidor: false } };
     document.getElementById("btn-mi-cuenta").textContent = `👤 ${perfilUsuario.nombreUsuario}`;
     document.getElementById("cuenta-invitado").style.display = "none";
     document.getElementById("cuenta-perfil").style.display = "block";
     document.getElementById("cuenta-nombre-usuario").textContent = `@${perfilUsuario.nombreUsuario}`;
     document.getElementById("cuenta-input-celular").value = perfilUsuario.celular || "";
-
     btnMenuVendedor.textContent = perfilUsuario.roles?.vendedor ? "🏪 Mi tienda" : "🚀 Quiero vender";
     document.getElementById("menu-btn-repartidor").style.display = perfilUsuario.roles?.repartidor ? "block" : "none";
     actualizarContadorFavoritos();
@@ -303,7 +333,6 @@ document.getElementById("btn-toggle-login").onclick = () => {
   document.getElementById("form-login").style.display = "block";
   document.getElementById("form-registro").style.display = "none";
 };
-
 document.getElementById("btn-toggle-registro").onclick = () => {
   document.getElementById("btn-toggle-registro").classList.add("activo");
   document.getElementById("btn-toggle-login").classList.remove("activo");
@@ -313,35 +342,22 @@ document.getElementById("btn-toggle-registro").onclick = () => {
 
 document.getElementById("form-login").onsubmit = async (e) => {
   e.preventDefault();
-  const errEl = document.getElementById("login-error");
-  errEl.style.display = "none";
+  const errEl = document.getElementById("login-error"); errEl.style.display = "none";
   try {
     await signInWithEmailAndPassword(auth, usuarioAEmail(document.getElementById("login-usuario").value), document.getElementById("login-password").value);
     mostrarVista("principal");
-  } catch {
-    errEl.textContent = "Usuario o contraseña incorrectos.";
-    errEl.style.display = "block";
-  }
+  } catch { errEl.textContent = "Usuario o contraseña incorrectos."; errEl.style.display = "block"; }
 };
 
 document.getElementById("form-registro").onsubmit = async (e) => {
   e.preventDefault();
-  const errEl = document.getElementById("registro-error");
-  errEl.style.display = "none";
-  const u = document.getElementById("registro-usuario").value.trim();
-  const cel = document.getElementById("registro-celular").value.trim();
-  const pass = document.getElementById("registro-password").value;
+  const errEl = document.getElementById("registro-error"); errEl.style.display = "none";
+  const u = document.getElementById("registro-usuario").value.trim(), cel = document.getElementById("registro-celular").value.trim(), pass = document.getElementById("registro-password").value;
   if (u.length < 3) { errEl.textContent = "Mínimo 3 caracteres en el usuario."; errEl.style.display = "block"; return; }
   if (pass.length < 6) { errEl.textContent = "La contraseña debe tener al menos 6 caracteres."; errEl.style.display = "block"; return; }
   try {
     const cred = await createUserWithEmailAndPassword(auth, usuarioAEmail(u), pass);
-    await setDoc(doc(db, "usuarios", cred.user.uid), {
-      nombreUsuario: u,
-      celular: cel,
-      favoritos: [],
-      roles: { comprador: true, vendedor: false, repartidor: false },
-      creadoEn: serverTimestamp()
-    });
+    await setDoc(doc(db, "usuarios", cred.user.uid), { nombreUsuario: u, celular: cel, favoritos: [], roles: { comprador: true, vendedor: false, repartidor: false }, creadoEn: serverTimestamp() });
     mostrarVista("principal");
   } catch (err) {
     errEl.textContent = err.code === "auth/email-already-in-use" ? "Ese usuario ya existe." : "Error al crear cuenta.";
@@ -355,18 +371,14 @@ document.getElementById("btn-guardar-perfil-usuario").onclick = async () => {
   await updateDoc(doc(db, "usuarios", usuarioActual.uid), { celular: cel });
   perfilUsuario.celular = cel;
   const nota = document.getElementById("cuenta-guardado-nota");
-  nota.textContent = "✓ Perfil actualizado";
-  nota.style.display = "block";
+  nota.textContent = "✓ Perfil actualizado"; nota.style.display = "block";
   setTimeout(() => nota.style.display = "none", 2500);
 };
 
-document.getElementById("btn-cerrar-sesion").onclick = async () => {
-  await signOut(auth);
-  mostrarVista("principal");
-};
+document.getElementById("btn-cerrar-sesion").onclick = async () => { await signOut(auth); mostrarVista("principal"); };
 
 // ============================================
-// TIENDAS EN TIEMPO REAL + LISTA + MAPA
+// FEED PRINCIPAL (TIENDAS POR FUERA + MAPA)
 // ============================================
 onSnapshot(collection(db, "tiendas"), (snap) => {
   tiendas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -381,23 +393,18 @@ if (navigator.geolocation) {
 }
 
 function dibujarCategorias() {
-  const cont = document.getElementById("categorias");
-  cont.innerHTML = "";
+  const cont = document.getElementById("categorias"); cont.innerHTML = "";
   categorias.forEach(cat => {
     const pill = document.createElement("div");
     pill.className = "pill" + (cat.nombre === categoriaActiva ? " activa" : "");
     pill.textContent = cat.emoji ? `${cat.emoji} ${cat.nombre}` : cat.nombre;
-    pill.onclick = () => {
-      soloFavoritos = false; categoriaActiva = cat.nombre; subcategoriaActiva = "Todas";
-      dibujarCategorias(); dibujarSubcategorias(); dibujarTiendas();
-    };
+    pill.onclick = () => { soloFavoritos = false; categoriaActiva = cat.nombre; subcategoriaActiva = "Todas"; dibujarCategorias(); dibujarSubcategorias(); dibujarTiendas(); };
     cont.appendChild(pill);
   });
 }
 
 function dibujarSubcategorias() {
-  const cont = document.getElementById("subcategorias");
-  cont.innerHTML = "";
+  const cont = document.getElementById("subcategorias"); cont.innerHTML = "";
   if (categoriaActiva === "Todas") return;
   const subs = subcategoriasPorCategoria[categoriaActiva] || [];
   if (!subs.length) return;
@@ -411,15 +418,11 @@ function dibujarSubcategorias() {
 }
 
 function obtenerTiendasFiltradas() {
-  const favs = new Set(perfilUsuario?.favoritos || []);
-  const q = textoBusqueda.trim().toLowerCase();
-
+  const favs = new Set(perfilUsuario?.favoritos || []), q = textoBusqueda.trim().toLowerCase();
   return tiendas
     .map(t => {
       const coords = obtenerCoordsActivasTienda(t);
-      const km = (ubicacionUsuario && coords)
-        ? calcularDistanciaKm(ubicacionUsuario.lat, ubicacionUsuario.lng, coords.lat, coords.lng)
-        : null;
+      const km = (ubicacionUsuario && coords) ? calcularDistanciaKm(ubicacionUsuario.lat, ubicacionUsuario.lng, coords.lat, coords.lng) : null;
       return { ...t, coordsActivas: coords, distanciaKm: km, costoEnvio: calcularTarifaEnvio(km), esFavorito: favs.has(t.id) };
     })
     .filter(t => !soloFavoritos || t.esFavorito)
@@ -429,35 +432,26 @@ function obtenerTiendasFiltradas() {
       if (!q) return true;
       const enNom = (t.nombre || "").toLowerCase().includes(q);
       const enDesc = (t.descripcion || "").toLowerCase().includes(q);
-      const enProd = (t.productos || []).some(p => p.toLowerCase().includes(q));
+      const enSimple = (t.catalogoSimple || []).some(p => (p.nombre || "").toLowerCase().includes(q));
       const enSheets = (t.catalogoSheets || []).some(i => `${i.nombre} ${i.modelo} ${i.variante}`.toLowerCase().includes(q));
-      return enNom || enDesc || enProd || enSheets;
+      return enNom || enDesc || enSimple || enSheets;
     })
-    .sort((a, b) => {
-      if (a.distanciaKm === null) return 1;
-      if (b.distanciaKm === null) return -1;
-      return a.distanciaKm - b.distanciaKm;
-    });
+    .sort((a, b) => (a.distanciaKm === null ? 1 : b.distanciaKm === null ? -1 : a.distanciaKm - b.distanciaKm));
 }
 
 function dibujarTiendas() {
-  const cont = document.getElementById("lista-tiendas");
-  const lista = obtenerTiendasFiltradas();
+  const cont = document.getElementById("lista-tiendas"), lista = obtenerTiendasFiltradas();
   cont.innerHTML = "";
-
   if (!lista.length) {
     cont.innerHTML = `<div class="sin-resultados">${soloFavoritos ? "Aún no tienes tiendas en favoritos." : "No encontramos tiendas con ese filtro."}</div>`;
   } else {
     const ahora = Date.now();
     lista.forEach(t => {
-      const card = document.createElement("div");
-      card.className = "tienda-card";
+      const card = document.createElement("div"); card.className = "tienda-card";
       const envioTxt = t.costoEnvio ? `Envío est. $${t.costoEnvio}` : "";
-      const historiasActivas = (t.historias || []).filter(h => h.expiraEn > ahora).length;
-      let badge = "";
-      if (t.tipoUbicacion === "dias") badge = "🗓️ Ubicación por días";
-      else if (t.tipoUbicacion === "hora") badge = "🚐 Negocio móvil";
-      if (historiasActivas > 0) badge += ` · ✨ ${historiasActivas} historia(s) hoy`;
+      const historiasActivas = t.tipoNegocio === "diario" ? (t.historias || []).filter(h => h.expiraEn > ahora).length : 0;
+      let badge = t.tipoUbicacion === "dias" ? "🗓️ Ubicación por días" : t.tipoUbicacion === "hora" ? "🚐 Negocio móvil" : "";
+      if (historiasActivas > 0) badge += (badge ? " · " : "") + `✨ ${historiasActivas} historia(s) hoy`;
 
       card.innerHTML = `
         <div class="tienda-encabezado">
@@ -489,20 +483,14 @@ function cambiarVistaListaMapa(nombre) {
   document.getElementById("mapa-contenedor").style.display = nombre === "mapa" ? "block" : "none";
   document.body.classList.toggle("modo-mapa", nombre === "mapa");
   if (nombre === "lista") cerrarTarjetaMapa();
-  if (nombre === "mapa") {
-    if (!mapa) inicializarMapa();
-    else mapa.resize();
-    dibujarMarcadoresMapa();
-  }
+  if (nombre === "mapa") { if (!mapa) inicializarMapa(); else mapa.resize(); dibujarMarcadoresMapa(); }
 }
 
 function inicializarMapa() {
   const lngs = ZONA_CAUCEL_COORDS.map(c => c[0]), lats = ZONA_CAUCEL_COORDS.map(c => c[1]);
   mapa = new maplibregl.Map({
-    container: "mapa-contenedor",
-    style: "https://tiles.openfreemap.org/styles/liberty",
-    bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-    fitBoundsOptions: { padding: 30 }
+    container: "mapa-contenedor", style: "https://tiles.openfreemap.org/styles/liberty",
+    bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], fitBoundsOptions: { padding: 30 }
   });
   mapa.on("load", () => {
     mapa.addSource("zona-caucel", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ZONA_CAUCEL_COORDS] } } });
@@ -515,23 +503,16 @@ function inicializarMapa() {
 
 function dibujarMarcadoresMapa() {
   if (!mapa) return;
-  marcadoresActuales.forEach(m => m.remove());
-  marcadoresActuales = [];
+  marcadoresActuales.forEach(m => m.remove()); marcadoresActuales = [];
   obtenerTiendasFiltradas().forEach(t => {
     if (!t.coordsActivas) return;
-    const el = document.createElement("div");
-    el.className = "marcador-tianguis";
+    const el = document.createElement("div"); el.className = "marcador-tianguis";
     const m = new maplibregl.Marker({ element: el }).setLngLat([t.coordsActivas.lng, t.coordsActivas.lat]).addTo(mapa);
-    el.onclick = (e) => {
-      e.stopPropagation();
-      if (negocioSeleccionadoEnMapa?.id === t.id) abrirPerfilTienda(t);
-      else { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); }
-    };
+    el.onclick = (e) => { e.stopPropagation(); if (negocioSeleccionadoEnMapa?.id === t.id) abrirPerfilTienda(t); else { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); } };
     marcadoresActuales.push(m);
   });
   if (ubicacionUsuario) {
-    const elU = document.createElement("div");
-    elU.className = "marcador-usuario";
+    const elU = document.createElement("div"); elU.className = "marcador-usuario";
     marcadoresActuales.push(new maplibregl.Marker({ element: elU }).setLngLat([ubicacionUsuario.lng, ubicacionUsuario.lat]).addTo(mapa));
   }
 }
@@ -549,34 +530,37 @@ function mostrarTarjetaMapa(t) {
       <a class="btn-tarjeta-whatsapp" href="https://wa.me/52${t.whatsapp}?text=${msg}" target="_blank">WhatsApp</a>
       <a class="btn-tarjeta-ir" href="${urlMaps}" target="_blank">Cómo llegar</a>
     </div>
-    <div class="tarjeta-mapa-vermas" id="tarjeta-vermas">Ver tienda completa →</div>
+    <div class="tarjeta-mapa-vermas" id="tarjeta-vermas">Entrar a la tienda →</div>
   `;
   document.getElementById("tarjeta-cerrar-btn").onclick = cerrarTarjetaMapa;
   document.getElementById("tarjeta-vermas").onclick = () => abrirPerfilTienda(t);
   tarjeta.classList.add("visible");
 }
 
-function cerrarTarjetaMapa() {
-  document.getElementById("tarjeta-mapa").classList.remove("visible");
-  negocioSeleccionadoEnMapa = null;
-}
+function cerrarTarjetaMapa() { document.getElementById("tarjeta-mapa").classList.remove("visible"); negocioSeleccionadoEnMapa = null; }
 
 // ============================================
-// PERFIL PÚBLICO DE TIENDA (CON SHEETS, HISTORIAS 24H Y 7 DÍAS)
+// PERFIL PÚBLICO DE TIENDA (CUADRÍCULA MARKETPLACE + DETALLE ORIGINAL)
 // ============================================
+function abrirDetalleProducto(p) {
+  const imgWrap = document.getElementById("detalle-prod-img-wrap");
+  imgWrap.innerHTML = p.foto
+    ? `<img src="${p.foto}" style="max-width:100%; max-height:60vh; object-fit:contain; border-radius:12px;" alt="${p.nombre}">`
+    : "";
+  document.getElementById("detalle-prod-nombre").textContent = p.nombre;
+  document.getElementById("detalle-prod-precio").textContent = p.precio || "Cotizar en chat";
+  document.getElementById("detalle-prod-estado").innerHTML = badgeEstadoHTML(p.estado);
+  document.getElementById("modal-producto-detalle").style.display = "flex";
+}
+document.getElementById("btn-cerrar-prod-detalle").onclick = () => document.getElementById("modal-producto-detalle").style.display = "none";
+
 function renderCatalogoAgrupado(items, contenedor) {
   const grupos = {};
-  items.forEach(i => {
-    if (!grupos[i.nombre]) grupos[i.nombre] = [];
-    grupos[i.nombre].push(i);
-  });
-
+  items.forEach(i => { if (!grupos[i.nombre]) grupos[i.nombre] = []; grupos[i.nombre].push(i); });
   Object.entries(grupos).forEach(([nombre, variantes]) => {
-    const card = document.createElement("div");
-    card.className = "prod-grupo-card";
+    const card = document.createElement("div"); card.className = "prod-grupo-card";
     const modelos = [...new Set(variantes.map(v => v.modelo).filter(Boolean))];
     const cat = variantes[0].categoria || "";
-
     card.innerHTML = `
       ${cat ? `<div class="prod-grupo-cat">${cat}</div>` : ""}
       <div class="prod-grupo-nombre">${nombre}</div>
@@ -584,40 +568,26 @@ function renderCatalogoAgrupado(items, contenedor) {
         ${modelos.length ? `<select class="campo sel-modelo">${modelos.map(m => `<option value="${m}">${m}</option>`).join("")}</select>` : ""}
         <select class="campo sel-variante" style="display:none;"></select>
       </div>
-      <div class="prod-grupo-precio">
-        <span class="precio-valor"></span>
-        <span class="prod-stock-badge"></span>
-      </div>
+      <div class="prod-grupo-precio"><span class="precio-valor"></span><span class="stock-val"></span></div>
     `;
-
-    const selMod = card.querySelector(".sel-modelo");
-    const selVar = card.querySelector(".sel-variante");
-    const precioEl = card.querySelector(".precio-valor");
-    const stockEl = card.querySelector(".prod-stock-badge");
+    const selMod = card.querySelector(".sel-modelo"), selVar = card.querySelector(".sel-variante");
+    const precioEl = card.querySelector(".precio-valor"), stockEl = card.querySelector(".stock-val");
 
     const actualizarPrecio = () => {
-      const mod = selMod ? selMod.value : "";
-      const varVal = selVar.style.display !== "none" ? selVar.value : "";
+      const mod = selMod ? selMod.value : "", varVal = selVar.style.display !== "none" ? selVar.value : "";
       const match = variantes.find(v => (v.modelo || "") === mod && (v.variante || "") === varVal) || variantes[0];
       precioEl.textContent = match.precio !== null ? `$${match.precio.toFixed(2)} MXN` : "Cotizar en chat";
       if (match.stock !== null && match.stock !== undefined) {
-        stockEl.textContent = match.stock > 0 ? `Disponible (${match.stock})` : "Agotado";
-        stockEl.classList.toggle("agotado", match.stock <= 0);
-      } else { stockEl.textContent = ""; }
+        stockEl.innerHTML = match.stock > 0 ? `<span class="badge-estado badge-disponible">Stock: ${match.stock}</span>` : `<span class="badge-estado badge-agotado">Agotado</span>`;
+      } else { stockEl.innerHTML = ""; }
     };
-
     const actualizarVariantes = () => {
       const mod = selMod ? selMod.value : "";
       const vars = [...new Set(variantes.filter(v => (v.modelo || "") === mod).map(v => v.variante).filter(Boolean))];
-      if (vars.length) {
-        selVar.style.display = "block";
-        selVar.innerHTML = vars.map(v => `<option value="${v}">${v}</option>`).join("");
-      } else {
-        selVar.style.display = "none";
-      }
+      if (vars.length) { selVar.style.display = "block"; selVar.innerHTML = vars.map(v => `<option value="${v}">${v}</option>`).join(""); }
+      else { selVar.style.display = "none"; }
       actualizarPrecio();
     };
-
     if (selMod) selMod.onchange = actualizarVariantes;
     selVar.onchange = actualizarPrecio;
     actualizarVariantes();
@@ -634,30 +604,20 @@ function abrirPerfilTienda(t) {
   const msg = encodeURIComponent(`Hola ${t.nombre}, te vi en Tianguis.`);
   const cuerpo = document.getElementById("perfil-cuerpo");
 
-  // Ubicación del día (si es por días)
   let bloqueUbicacion = "";
   if (t.tipoUbicacion === "dias" && t.ubicacionesDias) {
-    const hoyKey = MAP_DIA_JS[new Date().getDay()];
-    const hoyObj = t.ubicacionesDias[hoyKey];
-    if (hoyObj?.url) {
-      bloqueUbicacion = `<div class="perfil-envio-box">📍 <strong>Hoy estamos en:</strong> ${hoyObj.nota || "Ubicación de hoy"} — <a href="${hoyObj.url}" target="_blank" style="color:var(--principal); font-weight:700;">Abrir en Maps →</a></div>`;
-    } else {
-      bloqueUbicacion = `<div class="perfil-envio-box">🗓️ Hoy no hay ubicación registrada en su calendario semanal.</div>`;
-    }
+    const hoyObj = t.ubicacionesDias[MAP_DIA_JS[new Date().getDay()]];
+    bloqueUbicacion = hoyObj?.url
+      ? `<div class="perfil-envio-box">📍 <strong>Hoy estamos en:</strong> ${hoyObj.nota || "Ubicación de hoy"} — <a href="${hoyObj.url}" target="_blank" style="color:var(--principal); font-weight:700;">Abrir en Maps →</a></div>`
+      : `<div class="perfil-envio-box">🗓️ Hoy no hay ubicación registrada en su calendario semanal.</div>`;
   }
 
-  // Historias activas (24h)
-  const ahora = Date.now();
-  const historiasActivas = (t.historias || []).filter(h => h.expiraEn > ahora);
+  // Solo mostrar historias si el negocio está en modo "diario" (fix del bug)
+  const historiasActivas = t.tipoNegocio === "diario" ? (t.historias || []).filter(h => h.expiraEn > Date.now()) : [];
   const historiasHTML = historiasActivas.length ? `
-    <div class="perfil-productos-titulo">✨ Lo de hoy (dura 24h)</div>
+    <div class="perfil-productos-titulo">✨ Lo de hoy (24h)</div>
     <div class="historias-grid">
-      ${historiasActivas.map(h => `
-        <div class="historia-card">
-          <img src="${h.img}" alt="Lo de hoy">
-          ${h.nota ? `<div class="historia-nota">${h.nota}</div>` : ""}
-        </div>
-      `).join("")}
+      ${historiasActivas.map(h => `<div class="historia-card"><img src="${h.img}" alt="Historia">${h.nota ? `<div class="historia-nota">${h.nota}</div>` : ""}</div>`).join("")}
     </div>
   ` : "";
 
@@ -673,21 +633,38 @@ function abrirPerfilTienda(t) {
     ${t.costoEnvio ? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${t.costoEnvio} MXN</strong> ($6.67/km, mín. $19)</div>` : ""}
     ${bloqueUbicacion}
     <div class="perfil-descripcion">${t.descripcion || ""}</div>
-    ${t.productoEstrella ? `<div class="perfil-estrella"><span>Producto estrella</span>${t.productoEstrella}</div>` : ""}
     ${historiasHTML}
-    <div id="perfil-catalogo-contenedor"></div>
+    <div id="perfil-catalogo-simple-wrap"></div>
+    <div id="perfil-catalogo-sheets-wrap"></div>
     <button type="button" class="btn-cta-chat" id="btn-abrir-chat-tienda">💬 Cotizar / Pedir a domicilio</button>
     <a class="perfil-whatsapp" href="https://wa.me/52${t.whatsapp}?text=${msg}" target="_blank">Escribir por WhatsApp</a>
   `;
 
-  const catCont = document.getElementById("perfil-catalogo-contenedor");
-  if (t.catalogoSheets?.length) {
-    catCont.innerHTML = `<div class="perfil-productos-titulo">📦 Catálogo en línea</div>`;
-    renderCatalogoAgrupado(t.catalogoSheets, catCont);
+  // Render catálogo simple en cuadrícula responsiva (2 cols móvil, 3 tablet, 4 laptop)
+  const simpleWrap = document.getElementById("perfil-catalogo-simple-wrap");
+  if (t.catalogoSimple?.length) {
+    simpleWrap.innerHTML = `<div class="perfil-productos-titulo">🛍️ Productos</div><div class="catalogo-grid" id="grid-productos-publico"></div>`;
+    const grid = document.getElementById("grid-productos-publico");
+    t.catalogoSimple.forEach(p => {
+      const card = document.createElement("div"); card.className = "prod-card";
+      card.innerHTML = `
+        <div class="prod-card-img-box">${p.foto ? `<img src="${p.foto}" alt="${p.nombre}">` : "🛍️"}</div>
+        <div class="prod-card-body">
+          ${badgeEstadoHTML(p.estado)}
+          <div class="prod-card-nombre">${p.nombre}</div>
+          <div class="prod-card-precio">${p.precio || "Cotizar"}</div>
+        </div>
+      `;
+      card.onclick = () => abrirDetalleProducto(p);
+      grid.appendChild(card);
+    });
   }
-  if (t.productos?.length) {
-    catCont.innerHTML += `<div class="perfil-productos-titulo">${t.tipoNegocio === "variable" ? "🥑 Productos de referencia (precio al día)" : "Productos"}</div>` +
-      t.productos.map(p => `<div class="prod-grupo-card" style="padding:10px 14px;">${p}</div>`).join("");
+
+  // Render catálogo avanzado de Sheets solo si el negocio está en modo "catalogo"
+  const sheetsWrap = document.getElementById("perfil-catalogo-sheets-wrap");
+  if (t.tipoNegocio === "catalogo" && t.catalogoSheets?.length) {
+    sheetsWrap.innerHTML = `<div class="perfil-productos-titulo">📦 Catálogo con variantes</div>`;
+    renderCatalogoAgrupado(t.catalogoSheets, sheetsWrap);
   }
 
   document.getElementById("btn-favorito-perfil").onclick = () => alternarFavorito(t);
@@ -706,12 +683,10 @@ async function alternarFavorito(t) {
 }
 
 // ============================================
-// FORMULARIO VENDEDOR (MI TIENDA)
+// PANEL VENDEDOR (3 PESTAÑAS + ONBOARDING INICIAL)
 // ============================================
-const selCat1 = document.getElementById("input-categoria-1");
-const selSub1 = document.getElementById("input-subcategoria-1");
-const selCat2 = document.getElementById("input-categoria-2");
-const selSub2 = document.getElementById("input-subcategoria-2");
+const selCat1 = document.getElementById("input-categoria-1"), selSub1 = document.getElementById("input-subcategoria-1");
+const selCat2 = document.getElementById("input-categoria-2"), selSub2 = document.getElementById("input-subcategoria-2");
 
 [selCat1, selCat2].forEach((sel, idx) => {
   sel.innerHTML = idx === 1 ? `<option value="">(ninguna)</option>` : "";
@@ -725,7 +700,6 @@ selCat1.onchange = () => actualizarSubs(selCat1, selSub1);
 selCat2.onchange = () => actualizarSubs(selCat2, selSub2);
 actualizarSubs(selCat1, selSub1); actualizarSubs(selCat2, selSub2);
 
-// Generar 7 filas para días de la semana
 document.getElementById("inputs-dias-semana").innerHTML = DIAS_SEMANA.map(d => `
   <div class="dia-fila">
     <label>${d.label}</label>
@@ -734,20 +708,26 @@ document.getElementById("inputs-dias-semana").innerHTML = DIAS_SEMANA.map(d => `
   </div>
 `).join("");
 
+function cambiarTabVendedor(tab) {
+  document.querySelectorAll(".v-tab").forEach(b => b.classList.toggle("activa", b.dataset.tab === tab));
+  ["datos", "productos", "tipo"].forEach(k => document.getElementById(`tab-vendedor-${k}`).style.display = k === tab ? "block" : "none");
+  if (tab === "datos" && tipoUbicacionActual === "fijo") setTimeout(inicializarMapaPicker, 100);
+}
+document.querySelectorAll(".v-tab").forEach(b => b.onclick = () => cambiarTabVendedor(b.dataset.tab));
+
 function cambiarTipoUbicacion(tipo) {
   tipoUbicacionActual = tipo;
-  document.querySelectorAll("#selector-ubicacion .opcion-card").forEach(b => b.classList.toggle("activa", b.dataset.ubicacion === tipo));
+  document.querySelectorAll("#selector-ubicacion .opcion-card-detallada").forEach(b => b.classList.toggle("activa", b.dataset.ubicacion === tipo));
   ["fijo", "dias", "hora"].forEach(k => document.getElementById(`panel-ubicacion-${k}`).style.display = k === tipo ? "block" : "none");
-  if (tipo === "fijo") setTimeout(inicializarMapaPicker, 100);
 }
-document.querySelectorAll("#selector-ubicacion .opcion-card").forEach(b => b.onclick = () => cambiarTipoUbicacion(b.dataset.ubicacion));
+document.querySelectorAll("#selector-ubicacion .opcion-card-detallada").forEach(b => b.onclick = () => cambiarTipoUbicacion(b.dataset.ubicacion));
 
 function cambiarTipoNegocio(tipo) {
   tipoNegocioActual = tipo;
-  document.querySelectorAll("#selector-tipo-negocio .opcion-card").forEach(b => b.classList.toggle("activa", b.dataset.tipo === tipo));
-  ["catalogo", "variable", "diario"].forEach(k => document.getElementById(`panel-tipo-${k}`).style.display = k === tipo ? "block" : "none");
+  document.querySelectorAll("#selector-tipo-negocio .opcion-card-detallada").forEach(b => b.classList.toggle("activa", b.dataset.tipo === tipo));
+  ["catalogo", "variable", "diario"].forEach(k => document.getElementById(`extra-modo-${k}`).style.display = k === tipo ? "block" : "none");
 }
-document.querySelectorAll("#selector-tipo-negocio .opcion-card").forEach(b => b.onclick = () => cambiarTipoNegocio(b.dataset.tipo));
+document.querySelectorAll("#selector-tipo-negocio .opcion-card-detallada").forEach(b => b.onclick = () => cambiarTipoNegocio(b.dataset.tipo));
 
 async function abrirVistaVendedor() {
   if (!usuarioActual) { mostrarVista("cuenta"); return; }
@@ -755,12 +735,18 @@ async function abrirVistaVendedor() {
 
   const snap = await getDoc(doc(db, "tiendas", usuarioActual.uid));
   if (snap.exists()) {
+    esRegistroNuevo = false;
     const t = snap.data();
+    document.getElementById("vendedor-titulo-principal").textContent = "Mi tienda en Tianguis";
+    document.getElementById("vendedor-tabs").style.display = "flex";
+    document.getElementById("btn-continuar-registro").style.display = "none";
+    document.getElementById("btn-guardar-tienda").style.display = "block";
+
     document.getElementById("input-nombre-negocio").value = t.nombre || "";
     document.getElementById("input-whatsapp").value = t.whatsapp || "";
     document.getElementById("input-descripcion").value = t.descripcion || "";
-    document.getElementById("input-estrella").value = t.productoEstrella || "";
     document.getElementById("input-sheets-url").value = t.sheetsUrl || "";
+    document.getElementById("input-sheets-simple-url").value = t.sheetsSimpleUrl || "";
     selCat1.value = t.categorias?.[0] || categorias[1].nombre; actualizarSubs(selCat1, selSub1);
     selSub1.value = t.subcategorias?.[0] || "";
     selCat2.value = t.categorias?.[1] || ""; actualizarSubs(selCat2, selSub2);
@@ -774,38 +760,48 @@ async function abrirVistaVendedor() {
       document.getElementById(`dia-url-${d.key}`).value = t.ubicacionesDias?.[d.key]?.url || "";
     });
 
-    productosManuales = t.tipoNegocio === "catalogo" ? [...(t.productos || [])] : [];
-    productosVariable = t.tipoNegocio === "variable" ? [...(t.productos || [])] : [];
+    catalogoSimple = [...(t.catalogoSimple || [])];
     catalogoSheets = [...(t.catalogoSheets || [])];
     historiasVendedor = (t.historias || []).filter(h => h.expiraEn > Date.now());
     fotoPortadaBase64 = t.fotoPortada || null;
     fotoPerfilBase64 = t.fotoPerfil || null;
     pickerCoords = { lat: t.lat || LAT_DEFAULT, lng: t.lng || LNG_DEFAULT };
+
+    cambiarTabVendedor("datos");
   } else {
+    // Registro inicial: primero elige su tipo de tienda con explicaciones claras
+    esRegistroNuevo = true;
+    document.getElementById("vendedor-titulo-principal").textContent = "Configura tu emprendimiento";
+    document.getElementById("vendedor-tabs").style.display = "none";
+    document.getElementById("btn-continuar-registro").style.display = "block";
+    document.getElementById("btn-guardar-tienda").style.display = "none";
+
     cambiarTipoUbicacion("fijo"); cambiarTipoNegocio("catalogo");
-    productosManuales = []; productosVariable = []; catalogoSheets = []; historiasVendedor = [];
+    catalogoSimple = []; catalogoSheets = []; historiasVendedor = [];
     fotoPortadaBase64 = null; fotoPerfilBase64 = null;
     pickerCoords = ubicacionUsuario ? { ...ubicacionUsuario } : { lat: LAT_DEFAULT, lng: LNG_DEFAULT };
+    cambiarTabVendedor("tipo");
   }
 
   document.getElementById("portada-upload").style.backgroundImage = fotoPortadaBase64 ? `url(${fotoPortadaBase64})` : "";
   document.getElementById("avatar-upload").style.backgroundImage = fotoPerfilBase64 ? `url(${fotoPerfilBase64})` : "";
-  dibujarListasVendedor();
+  dibujarCatalogoSimpleVendedor();
   dibujarHistoriasVendedor();
-  if (tipoUbicacionActual === "fijo") inicializarMapaPicker();
 }
+
+document.getElementById("btn-continuar-registro").onclick = () => {
+  document.getElementById("vendedor-tabs").style.display = "flex";
+  document.getElementById("btn-continuar-registro").style.display = "none";
+  document.getElementById("btn-guardar-tienda").style.display = "block";
+  cambiarTabVendedor("datos");
+};
 
 function inicializarMapaPicker() {
   if (!mapaPicker) {
-    mapaPicker = new maplibregl.Map({
-      container: "mapa-picker", style: "https://tiles.openfreemap.org/styles/liberty",
-      center: [pickerCoords.lng, pickerCoords.lat], zoom: 14
-    });
-    marcadorPicker = new maplibregl.Marker({ draggable: true, color: "#C1440E" })
-      .setLngLat([pickerCoords.lng, pickerCoords.lat]).addTo(mapaPicker);
+    mapaPicker = new maplibregl.Map({ container: "mapa-picker", style: "https://tiles.openfreemap.org/styles/liberty", center: [pickerCoords.lng, pickerCoords.lat], zoom: 14 });
+    marcadorPicker = new maplibregl.Marker({ draggable: true, color: "#C1440E" }).setLngLat([pickerCoords.lng, pickerCoords.lat]).addTo(mapaPicker);
     marcadorPicker.on("dragend", () => {
-      const p = marcadorPicker.getLngLat();
-      pickerCoords = { lat: p.lat, lng: p.lng };
+      const p = marcadorPicker.getLngLat(); pickerCoords = { lat: p.lat, lng: p.lng };
       document.getElementById("picker-coords-texto").textContent = `Pin: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
     });
   } else {
@@ -826,46 +822,68 @@ document.getElementById("btn-gps-tienda").onclick = () => {
 document.getElementById("btn-gps-hora").onclick = () => {
   navigator.geolocation?.getCurrentPosition((pos) => {
     pickerCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    document.getElementById("hora-coords-texto").textContent = `✓ Ubicación actualizada: ${pickerCoords.lat.toFixed(5)}, ${pickerCoords.lng.toFixed(5)}. Dale a Guardar mi tienda.`;
+    document.getElementById("hora-coords-texto").textContent = `✓ Ubicación actualizada: ${pickerCoords.lat.toFixed(5)}, ${pickerCoords.lng.toFixed(5)}. Guarda cambios.`;
   }, () => alert("No pudimos obtener tu ubicación GPS."));
 };
 
-document.getElementById("btn-sync-sheets").onclick = () => sincronizarGoogleSheets(document.getElementById("input-sheets-url").value.trim());
+// Catálogo simple (foto en formato original + edición rápida de precio/estado)
+document.getElementById("input-prod-foto").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  tempProdFotoBase64 = await comprimirImagenOriginal(f, 720, 0.72);
+  document.getElementById("preview-prod-foto").src = tempProdFotoBase64;
+  document.getElementById("preview-prod-foto-wrap").style.display = "block";
+};
 
-function dibujarListasVendedor() {
-  const render = (arr, id) => {
-    const c = document.getElementById(id); c.innerHTML = "";
-    arr.forEach((p, i) => {
-      const div = document.createElement("div"); div.className = "producto-vendedor-item";
-      div.innerHTML = `<span>${p}</span><button type="button">✕</button>`;
-      div.querySelector("button").onclick = () => { arr.splice(i, 1); dibujarListasVendedor(); };
-      c.appendChild(div);
-    });
-  };
-  render(productosManuales, "lista-productos-vendedor");
-  render(productosVariable, "lista-productos-variable");
+document.getElementById("btn-agregar-prod-simple").onclick = () => {
+  const nombre = document.getElementById("input-prod-nombre").value.trim();
+  const precio = document.getElementById("input-prod-precio").value.trim();
+  const estado = document.getElementById("input-prod-estado").value;
+  if (!nombre) return;
+  catalogoSimple.unshift({ nombre, precio, estado, foto: tempProdFotoBase64 });
+  document.getElementById("input-prod-nombre").value = "";
+  document.getElementById("input-prod-precio").value = "";
+  document.getElementById("input-prod-foto").value = "";
+  tempProdFotoBase64 = null;
+  document.getElementById("preview-prod-foto-wrap").style.display = "none";
+  dibujarCatalogoSimpleVendedor();
+};
+
+function dibujarCatalogoSimpleVendedor() {
+  const cont = document.getElementById("lista-catalogo-simple");
+  cont.innerHTML = "";
+  if (!catalogoSimple.length) {
+    cont.innerHTML = `<div class="nota-chica">Aún no has agregado productos a tu catálogo.</div>`;
+    return;
+  }
+  catalogoSimple.forEach((p, i) => {
+    const row = document.createElement("div"); row.className = "prod-edit-row";
+    row.innerHTML = `
+      ${p.foto ? `<img src="${p.foto}" class="prod-edit-thumb">` : `<div class="prod-edit-thumb">🛍️</div>`}
+      <div class="prod-edit-info">
+        <div style="font-weight:600; font-size:13.5px;">${p.nombre}</div>
+        <div class="prod-edit-controles">
+          <input type="text" class="campo edit-precio" value="${p.precio || ""}" placeholder="Precio">
+          <select class="campo edit-estado">
+            <option value="disponible" ${p.estado === "disponible" ? "selected" : ""}>🟢 Disponible</option>
+            <option value="agotado" ${p.estado === "agotado" ? "selected" : ""}>🔴 Agotado</option>
+            <option value="temporada" ${p.estado === "temporada" ? "selected" : ""}>🟡 Temporada</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn-borrar-item" aria-label="Eliminar">✕</button>
+    `;
+    row.querySelector(".edit-precio").oninput = (e) => { catalogoSimple[i].precio = e.target.value; };
+    row.querySelector(".edit-estado").onchange = (e) => { catalogoSimple[i].estado = e.target.value; };
+    row.querySelector(".btn-borrar-item").onclick = () => { catalogoSimple.splice(i, 1); dibujarCatalogoSimpleVendedor(); };
+    cont.appendChild(row);
+  });
 }
 
-document.getElementById("btn-agregar-producto").onclick = () => {
-  const n = document.getElementById("input-producto-nombre").value.trim();
-  const p = document.getElementById("input-producto-precio").value.trim();
-  if (!n) return;
-  productosManuales.push(p ? `${n} (${p})` : n);
-  document.getElementById("input-producto-nombre").value = ""; document.getElementById("input-producto-precio").value = "";
-  dibujarListasVendedor();
-};
-
-document.getElementById("btn-agregar-var").onclick = () => {
-  const n = document.getElementById("input-var-nombre").value.trim();
-  if (!n) return;
-  productosVariable.push(n);
-  document.getElementById("input-var-nombre").value = "";
-  dibujarListasVendedor();
-};
+document.getElementById("btn-sync-sheets").onclick = () => sincronizarSheetsAvanzado(document.getElementById("input-sheets-url").value.trim());
+document.getElementById("btn-sync-sheets-simple").onclick = () => sincronizarSheetsSimple(document.getElementById("input-sheets-simple-url").value.trim());
 
 function dibujarHistoriasVendedor() {
-  const cont = document.getElementById("lista-historias-vendedor");
-  cont.innerHTML = "";
+  const cont = document.getElementById("lista-historias-vendedor"); cont.innerHTML = "";
   historiasVendedor.forEach((h, i) => {
     const card = document.createElement("div"); card.className = "historia-card";
     card.innerHTML = `<button type="button" class="historia-borrar">✕</button><img src="${h.img}"><div class="historia-nota">${h.nota || ""}</div>`;
@@ -874,24 +892,24 @@ function dibujarHistoriasVendedor() {
   });
 }
 
-document.getElementById("input-historia-foto").onchange = (e) => {
+document.getElementById("input-historia-foto").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  abrirRecorte({
-    archivo: f, ancho: 500, alto: 500, circular: false,
-    alCompletar: (b64) => {
-      const nota = document.getElementById("input-historia-nota").value.trim();
-      historiasVendedor.unshift({ img: b64, nota, expiraEn: Date.now() + 24 * 60 * 60 * 1000 });
-      document.getElementById("input-historia-nota").value = "";
-      dibujarHistoriasVendedor();
-    }
-  });
+  const b64 = await comprimirImagenOriginal(f, 600, 0.7);
+  const nota = document.getElementById("input-historia-nota").value.trim();
+  historiasVendedor.unshift({ img: b64, nota, expiraEn: Date.now() + 24 * 60 * 60 * 1000 });
+  document.getElementById("input-historia-nota").value = "";
+  dibujarHistoriasVendedor();
 };
 
 document.getElementById("btn-guardar-tienda").onclick = async () => {
   const nota = document.getElementById("guardado-nota-tienda");
   const nombre = document.getElementById("input-nombre-negocio").value.trim();
   const whatsapp = document.getElementById("input-whatsapp").value.replace(/\D/g, "");
-  if (!nombre || !whatsapp) { nota.textContent = "Completa nombre del negocio y WhatsApp."; nota.style.display = "block"; return; }
+  if (!nombre || !whatsapp) {
+    cambiarTabVendedor("datos");
+    nota.textContent = "Completa el nombre del negocio y tu WhatsApp."; nota.style.display = "block";
+    return;
+  }
 
   const cats = [selCat1.value], subs = [selSub1.value];
   if (selCat2.value) { cats.push(selCat2.value); subs.push(selSub2.value); }
@@ -908,15 +926,15 @@ document.getElementById("btn-guardar-tienda").onclick = async () => {
     duenoUid: usuarioActual.uid,
     nombre, categorias: cats, subcategorias: subs, whatsapp,
     descripcion: document.getElementById("input-descripcion").value.trim(),
-    productoEstrella: document.getElementById("input-estrella").value.trim(),
     tipoUbicacion: tipoUbicacionActual,
     ubicacionesDias,
     lat: pickerCoords.lat, lng: pickerCoords.lng,
     tipoNegocio: tipoNegocioActual,
+    catalogoSimple,
     sheetsUrl: document.getElementById("input-sheets-url").value.trim(),
+    sheetsSimpleUrl: document.getElementById("input-sheets-simple-url").value.trim(),
     catalogoSheets: tipoNegocioActual === "catalogo" ? catalogoSheets : [],
-    productos: tipoNegocioActual === "variable" ? productosVariable : productosManuales,
-    historias: historiasVendedor.filter(h => h.expiraEn > Date.now()),
+    historias: tipoNegocioActual === "diario" ? historiasVendedor.filter(h => h.expiraEn > Date.now()) : [],
     fotoPortada: fotoPortadaBase64,
     fotoPerfil: fotoPerfilBase64,
     activa: true,
@@ -929,20 +947,16 @@ document.getElementById("btn-guardar-tienda").onclick = async () => {
     document.getElementById("menu-btn-vendedor").textContent = "🏪 Mi tienda";
   }
 
-  nota.textContent = "✓ ¡Tu tienda se guardó correctamente!";
-  nota.style.display = "block";
-  setTimeout(() => { nota.style.display = "none"; mostrarVista("principal"); }, 1500);
+  nota.textContent = "✓ ¡Cambios guardados en tu tienda!"; nota.style.display = "block";
+  setTimeout(() => { nota.style.display = "none"; mostrarVista("principal"); }, 1400);
 };
 
 // ============================================
-// RECORTE DE IMÁGENES (PORTADA CUADRADA 600x600)
+// RECORTE DE PORTADA (600x600) Y LOGO (300x300)
 // ============================================
 function abrirRecorte({ archivo, ancho, alto, circular, alCompletar }) {
-  const modal = document.getElementById("modal-recorte");
-  const visor = document.getElementById("recorte-visor");
-  const img = document.getElementById("recorte-imagen");
-  const zoomInput = document.getElementById("recorte-zoom");
-
+  const modal = document.getElementById("modal-recorte"), visor = document.getElementById("recorte-visor");
+  const img = document.getElementById("recorte-imagen"), zoomInput = document.getElementById("recorte-zoom");
   const anchoVisor = 280, altoVisor = anchoVisor * (alto / ancho);
   visor.style.width = `${anchoVisor}px`; visor.style.height = `${altoVisor}px`;
   visor.classList.toggle("recorte-circular", !!circular);
@@ -950,16 +964,8 @@ function abrirRecorte({ archivo, ancho, alto, circular, alCompletar }) {
   const url = URL.createObjectURL(archivo);
   let escalaBase = 1, zoom = 1, offsetX = 0, offsetY = 0, arrastrando = false, inicioX = 0, inicioY = 0;
 
-  const aplicar = () => {
-    const e = escalaBase * zoom;
-    img.style.width = `${img.naturalWidth * e}px`; img.style.height = `${img.naturalHeight * e}px`;
-    img.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-  };
-  const limitar = () => {
-    const e = escalaBase * zoom;
-    offsetX = Math.min(0, Math.max(anchoVisor - img.naturalWidth * e, offsetX));
-    offsetY = Math.min(0, Math.max(altoVisor - img.naturalHeight * e, offsetY));
-  };
+  const aplicar = () => { const e = escalaBase * zoom; img.style.width = `${img.naturalWidth * e}px`; img.style.height = `${img.naturalHeight * e}px`; img.style.transform = `translate(${offsetX}px, ${offsetY}px)`; };
+  const limitar = () => { const e = escalaBase * zoom; offsetX = Math.min(0, Math.max(anchoVisor - img.naturalWidth * e, offsetX)); offsetY = Math.min(0, Math.max(altoVisor - img.naturalHeight * e, offsetY)); };
 
   img.onload = () => {
     escalaBase = Math.max(anchoVisor / img.naturalWidth, altoVisor / img.naturalHeight);
@@ -977,14 +983,10 @@ function abrirRecorte({ archivo, ancho, alto, circular, alCompletar }) {
   window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltar);
   modal.style.display = "flex";
 
-  const limpiar = () => {
-    modal.style.display = "none"; URL.revokeObjectURL(url);
-    window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar);
-  };
+  const limpiar = () => { modal.style.display = "none"; URL.revokeObjectURL(url); window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
   document.getElementById("btn-recorte-cancelar").onclick = limpiar;
   document.getElementById("btn-recorte-confirmar").onclick = () => {
-    const e = escalaBase * zoom;
-    const canvas = document.createElement("canvas");
+    const e = escalaBase * zoom, canvas = document.createElement("canvas");
     canvas.width = ancho; canvas.height = alto;
     canvas.getContext("2d").drawImage(img, -offsetX / e, -offsetY / e, anchoVisor / e, altoVisor / e, 0, 0, ancho, alto);
     alCompletar(canvas.toDataURL("image/jpeg", 0.72));
@@ -994,56 +996,35 @@ function abrirRecorte({ archivo, ancho, alto, circular, alCompletar }) {
 
 document.getElementById("input-portada").onchange = (e) => {
   const f = e.target.files[0]; if (!f) return;
-  abrirRecorte({
-    archivo: f, ancho: 600, alto: 600, circular: false,
-    alCompletar: (b64) => { fotoPortadaBase64 = b64; document.getElementById("portada-upload").style.backgroundImage = `url(${b64})`; }
-  });
+  abrirRecorte({ archivo: f, ancho: 600, alto: 600, circular: false, alCompletar: (b64) => { fotoPortadaBase64 = b64; document.getElementById("portada-upload").style.backgroundImage = `url(${b64})`; } });
 };
-
 document.getElementById("input-avatar").onchange = (e) => {
   const f = e.target.files[0]; if (!f) return;
-  abrirRecorte({
-    archivo: f, ancho: 300, alto: 300, circular: true,
-    alCompletar: (b64) => { fotoPerfilBase64 = b64; document.getElementById("avatar-upload").style.backgroundImage = `url(${b64})`; }
-  });
+  abrirRecorte({ archivo: f, ancho: 300, alto: 300, circular: true, alCompletar: (b64) => { fotoPerfilBase64 = b64; document.getElementById("avatar-upload").style.backgroundImage = `url(${b64})`; } });
 };
 
 // ============================================
 // MENÚ Y NAVEGACIÓN
 // ============================================
-const cerrarMenu = () => {
-  document.getElementById("menu-lateral").classList.remove("abierto");
-  document.getElementById("menu-overlay").classList.remove("abierto");
-};
-document.getElementById("btn-menu-hamburguesa").onclick = () => {
-  document.getElementById("menu-lateral").classList.add("abierto");
-  document.getElementById("menu-overlay").classList.add("abierto");
-};
+const cerrarMenu = () => { document.getElementById("menu-lateral").classList.remove("abierto"); document.getElementById("menu-overlay").classList.remove("abierto"); };
+document.getElementById("btn-menu-hamburguesa").onclick = () => { document.getElementById("menu-lateral").classList.add("abierto"); document.getElementById("menu-overlay").classList.add("abierto"); };
 document.getElementById("btn-cerrar-menu").onclick = cerrarMenu;
 document.getElementById("menu-overlay").onclick = cerrarMenu;
 
 document.getElementById("btn-mi-cuenta").onclick = () => mostrarVista("cuenta");
 document.getElementById("menu-btn-cuenta").onclick = () => { cerrarMenu(); mostrarVista("cuenta"); };
 
-// Botón dinámico: Quiero vender (con modal alerta) vs Mi tienda
 document.getElementById("menu-btn-vendedor").onclick = () => {
   cerrarMenu();
   if (!usuarioActual) { mostrarVista("cuenta"); return; }
-  if (perfilUsuario?.roles?.vendedor) {
-    abrirVistaVendedor();
-  } else {
-    document.getElementById("modal-quiero-vender").style.display = "flex";
-  }
+  if (perfilUsuario?.roles?.vendedor) abrirVistaVendedor();
+  else document.getElementById("modal-quiero-vender").style.display = "flex";
 };
 document.getElementById("btn-cancelar-vender").onclick = () => document.getElementById("modal-quiero-vender").style.display = "none";
-document.getElementById("btn-confirmar-vender").onclick = () => {
-  document.getElementById("modal-quiero-vender").style.display = "none";
-  abrirVistaVendedor();
-};
+document.getElementById("btn-confirmar-vender").onclick = () => { document.getElementById("modal-quiero-vender").style.display = "none"; abrirVistaVendedor(); };
 
 document.getElementById("menu-btn-favoritos").onclick = () => {
-  cerrarMenu();
-  if (!usuarioActual) { mostrarVista("cuenta"); return; }
+  cerrarMenu(); if (!usuarioActual) { mostrarVista("cuenta"); return; }
   soloFavoritos = true; mostrarVista("principal"); cambiarVistaListaMapa("lista"); dibujarTiendas();
 };
 document.getElementById("menu-btn-ayuda").onclick = () => {
