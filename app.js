@@ -160,12 +160,13 @@ function textoCategorias(t) {
   return cats.map((cat, i) => `${emojiDeCategoria(cat)} ${cat}${subs[i] ? " · " + subs[i] : ""}`).join(" / ");
 }
 
-function mostrarVista(nombre) {
+function mostrarVista(nombre, tiendaId = null) {
   ["principal", "perfil", "vendedor", "cuenta"].forEach(v => {
     document.getElementById(`vista-${v}`).style.display = v === nombre ? "block" : "none";
   });
   const enModoMapa = nombre === "principal" && document.getElementById("mapa-contenedor").style.display === "block";
   document.body.classList.toggle("modo-mapa", enModoMapa);
+  sessionStorage.setItem("tianguis_vista", JSON.stringify({ nombre, tiendaId }));
   window.scrollTo(0, 0);
 }
 
