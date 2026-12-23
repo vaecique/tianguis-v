@@ -124,6 +124,18 @@ header { padding: 24px 20px 8px; position: relative; }
 /* LISTA DE TIENDAS */
 main { padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .tienda-card { background: var(--fondo-card); border-radius: 16px; padding: 16px; border: 1px solid var(--borde); cursor: pointer; }
+.tienda-subfila {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.tienda-meta-derecha {
+  flex-shrink: 0;
+  text-align: right;
+}
 .tienda-encabezado { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .tienda-nombre { font-size: 17px; font-weight: 700; }
 .tienda-categoria { font-size: 12px; color: var(--cta); margin-top: 2px; }
