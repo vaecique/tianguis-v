@@ -463,24 +463,24 @@ function dibujarTiendas() {
     const ahora = Date.now();
     lista.forEach(t => {
       const card = document.createElement("div"); card.className = "tienda-card";
-      const envioTxt = t.costoEnvio ? `Envío est. $${t.costoEnvio}` : "";
+     const envioTxt = textoEnvioCorto(t.costoEnvio);
       const historiasActivas = t.tipoNegocio === "diario" ? (t.historias || []).filter(h => h.expiraEn > ahora).length : 0;
       let badge = t.tipoUbicacion === "dias" ? "🗓️ Ubicación por días" : t.tipoUbicacion === "hora" ? "🚐 Negocio móvil" : "";
       if (historiasActivas > 0) badge += (badge ? " · " : "") + `✨ ${historiasActivas} historia(s) hoy`;
 
-      card.innerHTML = `
-        <div class="tienda-encabezado">
-          <div>
-            <div class="tienda-nombre">${t.nombre}</div>
-            <div class="tienda-categoria">${textoCategorias(t)}</div>
-            ${badge ? `<div class="tienda-badge">${badge}</div>` : ""}
-          </div>
-          <div>
-            <div class="tienda-distancia">${textoDistancia(t.distanciaKm)}</div>
-            <div class="tienda-envio-chip">${envioTxt}</div>
-          </div>
-        </div>
-      `;
+  card.innerHTML = `
+  <div class="tienda-nombre">${t.nombre}</div>
+  <div class="tienda-subfila">
+    <div>
+      <div class="tienda-categoria">${textoCategorias(t)}</div>
+      ${badge ? `<div class="tienda-badge">${badge}</div>` : ""}
+    </div>
+    <div class="tienda-meta-derecha">
+      <div class="tienda-distancia">${textoDistancia(t.distanciaKm)}</div>
+      <div class="tienda-envio-chip">${envioTxt}</div>
+    </div>
+  </div>
+`;
       card.onclick = () => abrirPerfilTienda(t);
       cont.appendChild(card);
     });
@@ -540,7 +540,7 @@ function mostrarTarjetaMapa(t) {
     <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn">✕</button>
     <div class="tienda-nombre">${t.nombre}</div>
     <div class="tienda-categoria">${textoCategorias(t)}</div>
-    <div class="perfil-distancia" style="margin-top:4px;">${textoDistancia(t.distanciaKm)} ${t.costoEnvio ? `· Envío est. $${t.costoEnvio}` : ""}</div>
+   <div class="perfil-distancia" style="margin-top:4px;">${textoDistancia(t.distanciaKm)} ${t.costoEnvio ? `· ${textoEnvioCorto(t.costoEnvio)}` : ""}</div>
     <div class="tarjeta-mapa-botones">
       <a class="btn-tarjeta-whatsapp" href="https://wa.me/52${t.whatsapp}?text=${msg}" target="_blank">WhatsApp</a>
       <a class="btn-tarjeta-ir" href="${urlMaps}" target="_blank">Cómo llegar</a>
@@ -636,6 +636,12 @@ function abrirPerfilTienda(t) {
     </div>
   ` : "";
 
+const envioPerfilHTML = t.costoEnvio === "cotizar"
+  ? `<div class="perfil-envio-box">🛵 <strong>Envío (+20 km):</strong> Cotiza directamente con la tienda.</div>`
+  : t.costoEnvio
+    ? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${t.costoEnvio} MXN</strong> ($6.67/km, mín. $19)</div>`
+    : "";
+  
   cuerpo.innerHTML = `
     <div class="perfil-nombre">${t.nombre}</div>
     <div class="perfil-ruta">${textoCategorias(t)}</div>
@@ -645,7 +651,7 @@ function abrirPerfilTienda(t) {
         <svg viewBox="0 0 24 24" stroke-width="2"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
       </button>
     </div>
-    ${t.costoEnvio ? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${t.costoEnvio} MXN</strong> ($6.67/km, mín. $19)</div>` : ""}
+    ${envioPerfilHTML? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${envioPerfilHTML} MXN</strong> ($6.67/km, mín. $19)</div>` : ""}
     ${bloqueUbicacion}
     <div class="perfil-descripcion">${t.descripcion || ""}</div>
     ${historiasHTML}
@@ -667,8 +673,8 @@ function abrirPerfilTienda(t) {
   <div class="prod-card-body">
     ${badgeEstadoHTML(p.estado)}
     <div class="prod-card-fila">
-      <div class="prod-card-precio">${formatearPrecio(p.precio)}</div>
-      <div class="prod-card-nombre">${p.nombre}</div>
+       <div class="prod-card-nombre">${p.nombre}</div>
+      <div class="prod-card-precio">${formatearPrecio(p.precio)}</div>>
     </div>
   </div>
 `;
