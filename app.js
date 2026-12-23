@@ -722,6 +722,7 @@ function cambiarTabVendedor(tab) {
   document.querySelectorAll(".v-tab").forEach(b => b.classList.toggle("activa", b.dataset.tab === tab));
   ["datos", "productos", "tipo"].forEach(k => document.getElementById(`tab-vendedor-${k}`).style.display = k === tab ? "block" : "none");
   if (tab === "datos" && tipoUbicacionActual === "fijo") setTimeout(inicializarMapaPicker, 100);
+  sessionStorage.setItem("tianguis_vtab", tab);
 }
 document.querySelectorAll(".v-tab").forEach(b => b.onclick = () => cambiarTabVendedor(b.dataset.tab));
 
@@ -1057,3 +1058,26 @@ document.getElementById("btn-buscar").onclick = () => {
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
 dibujarCategorias();
+
+// Restaurar pantalla exacta tras recarga accidental
+let vistaRestaurada = false;
+function intentarRestaurarVista() {
+  if (vistaRestaurada) return;
+  const raw = sessionStorage.getItem("tianguis_vista");
+  if (!raw) return;
+  const { nombre, tiendaId } = JSON.parse(raw);
+
+  if (nombre === "cuenta") {
+    vistaRestaurada = true;
+    mostrarVista("cuenta");
+  } else if (nombre === "vendedor" && usuarioActual) {
+    vistaRestaurada = true;
+    abrirVistaVendedor().then(() => {
+      const tab = sessionStorage.getItem("tianguis_vtab");
+      if (tab && !esRegistroNuevo) cambiarTabVendedor(tab);
+    });
+  } else if (nombre === "perfil" && tiendaId && tiendas.length) {
+    const t = obtenerTiendasFiltradas().find(x => x.id === tiendaId);
+    if (t) { vistaRestaurada = true; abrirPerfilTienda(t); }
+  }
+}
