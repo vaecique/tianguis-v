@@ -651,7 +651,7 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
         <svg viewBox="0 0 24 24" stroke-width="2"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
       </button>
     </div>
-    ${envioPerfilHTML? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${envioPerfilHTML} MXN</strong> ($6.67/km, mín. $19)</div>` : ""}
+    ${envioPerfilHTML}
     ${bloqueUbicacion}
     <div class="perfil-descripcion">${t.descripcion || ""}</div>
     ${historiasHTML}
@@ -674,7 +674,7 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
     ${badgeEstadoHTML(p.estado)}
     <div class="prod-card-fila">
        <div class="prod-card-nombre">${p.nombre}</div>
-      <div class="prod-card-precio">${formatearPrecio(p.precio)}</div>>
+      <div class="prod-card-precio">${formatearPrecio(p.precio)}</div>
     </div>
   </div>
 `;
