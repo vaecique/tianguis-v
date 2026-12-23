@@ -1,0 +1,363 @@
+import { db } from "./firebase-config.js";
+import {
+  collection, doc, addDoc, updateDoc, getDocs, query, where, orderBy,
+  onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+let _getUsuario = () => null;
+let _getPerfil = () => null;
+let _mostrarVista = () => {};
+
+let pedidoActualId = null;
+let pedidoActualData = null;
+let unsubPedido = null;
+let unsubMensajes = null;
+let unsubMisCompras = null;
+let unsubMisVentas = null;
+
+let comprasLista = [];
+let ventasLista = [];
+let tabPedidosActual = "compras";
+let ticketItemsTemp = [];
+
+export function initChat({ getUsuario, getPerfil, mostrarVista }) {
+  _getUsuario = getUsuario;
+  _getPerfil = getPerfil;
+  _mostrarVista = mostrarVista;
+
+  // Navegación
+  document.getElementById("btn-volver-pedidos").onclick = () => _mostrarVista("principal");
+  document.getElementById("btn-volver-chat").onclick = () => {
+    detenerEscuchaChat();
+    abrirListaPedidos();
+  };
+
+  // Tabs de Mis Pedidos (Compras vs Ventas)
+  document.getElementById("tab-pedidos-compras").onclick = () => cambiarTabPedidos("compras");
+  document.getElementById("tab-pedidos-ventas").onclick = () => cambiarTabPedidos("ventas");
+
+  // Enviar mensaje
+  document.getElementById("form-chat-enviar").onsubmit = async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("chat-input-texto");
+    const texto = input.value.trim();
+    if (!texto || !pedidoActualId) return;
+    input.value = "";
+    await enviarMensaje(pedidoActualId, texto, "texto");
+  };
+
+  // Modal de Ticket (vendedor)
+  document.getElementById("btn-abrir-modal-ticket").onclick = abrirModalTicket;
+  document.getElementById("btn-cerrar-modal-ticket").onclick = () => {
+    document.getElementById("modal-ticket").style.display = "none";
+  };
+  document.getElementById("btn-ticket-add-item").onclick = agregarItemTicketTemp;
+  document.getElementById("btn-ticket-enviar").onclick = enviarTicketAlChat;
+}
+
+// ============================================
+// ABRIR O CREAR CHAT DESDE UNA TIENDA
+// ============================================
+export async function abrirChatConTienda(tienda) {
+  const user = _getUsuario();
+  const perfil = _getPerfil();
+  if (!user) { _mostrarVista("cuenta"); return; }
+
+  if (tienda.id === user.uid) {
+    alert("Esta es tu propia tienda. Revisa tus mensajes en 'Mis pedidos → Ventas'.");
+    return;
+  }
+
+  // Buscar si ya existe un chat activo con esta tienda
+  const q = query(collection(db, "pedidos"), where("compradorUid", "==", user.uid));
+  const snap = await getDocs(q);
+  const existente = snap.docs.find(d => d.data().tiendaId === tienda.id && d.data().estado !== "completado");
+
+  if (existente) {
+    abrirChatPorId(existente.id);
+    return;
+  }
+
+  // Crear nuevo pedido/chat
+  const nuevoRef = await addDoc(collection(db, "pedidos"), {
+    tiendaId: tienda.id,
+    tiendaNombre: tienda.nombre || "Tienda",
+    compradorUid: user.uid,
+    compradorNombre: perfil?.nombreUsuario || "Comprador",
+    estado: "negociando", // negociando | ticket_enviado | pagado
+    ticket: null,
+    pagado: false,
+    ultimoMensaje: "Inició una cotización",
+    actualizadoEn: serverTimestamp(),
+    creadoEn: serverTimestamp()
+  });
+
+  await enviarMensaje(nuevoRef.id, `Hola ${tienda.nombre}, quiero cotizar un pedido.`, "texto");
+  abrirChatPorId(nuevoRef.id);
+}
+
+// ============================================
+// BANDEJA: MIS PEDIDOS (COMPRAS Y VENTAS)
+// ============================================
+export function abrirListaPedidos() {
+  const user = _getUsuario();
+  const perfil = _getPerfil();
+  if (!user) { _mostrarVista("cuenta"); return; }
+
+  _mostrarVista("pedidos");
+
+  // Mostrar tab de Ventas solo si el usuario es vendedor
+  document.getElementById("pedidos-tabs").style.display = perfil?.roles?.vendedor ? "flex" : "none";
+  if (!perfil?.roles?.vendedor) tabPedidosActual = "compras";
+
+  if (unsubMisCompras) unsubMisCompras();
+  if (unsubMisVentas) unsubMisVentas();
+
+  const qCompras = query(collection(db, "pedidos"), where("compradorUid", "==", user.uid));
+  unsubMisCompras = onSnapshot(qCompras, (snap) => {
+    comprasLista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    dibujarListaPedidos();
+  });
+
+  if (perfil?.roles?.vendedor) {
+    const qVentas = query(collection(db, "pedidos"), where("tiendaId", "==", user.uid));
+    unsubMisVentas = onSnapshot(qVentas, (snap) => {
+      ventasLista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      dibujarListaPedidos();
+    });
+  }
+}
+
+function cambiarTabPedidos(tab) {
+  tabPedidosActual = tab;
+  document.getElementById("tab-pedidos-compras").classList.toggle("activo", tab === "compras");
+  document.getElementById("tab-pedidos-ventas").classList.toggle("activo", tab === "ventas");
+  dibujarListaPedidos();
+}
+
+function badgeEstadoPedido(estado) {
+  if (estado === "pagado") return `<span class="badge-estado badge-disponible">✓ Pagado</span>`;
+  if (estado === "ticket_enviado") return `<span class="badge-estado badge-temporada">🧾 Ticket enviado</span>`;
+  return `<span class="badge-estado" style="background:#F3E8D8; color:var(--texto);">💬 Negociando</span>`;
+}
+
+function dibujarListaPedidos() {
+  const cont = document.getElementById("lista-pedidos-contenedor");
+  const lista = (tabPedidosActual === "compras" ? comprasLista : ventasLista)
+    .sort((a, b) => (b.actualizadoEn?.seconds || 0) - (a.actualizadoEn?.seconds || 0));
+
+  cont.innerHTML = "";
+  if (!lista.length) {
+    cont.innerHTML = `<div class="sin-resultados">${tabPedidosActual === "compras" ? "Aún no tienes pedidos ni cotizaciones." : "Aún no recibes mensajes en tu tienda."}</div>`;
+    return;
+  }
+
+  lista.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "tienda-card";
+    const titulo = tabPedidosActual === "compras" ? `🏪 ${p.tiendaNombre}` : `👤 @${p.compradorNombre}`;
+    const totalTxt = p.ticket?.total ? `<strong>$${p.ticket.total.toFixed(2)}</strong>` : "";
+
+    card.innerHTML = `
+      <div class="tienda-encabezado">
+        <div>
+          <div class="tienda-nombre" style="font-size:16px;">${titulo}</div>
+          <div class="nota-chica" style="margin-top:4px;">${p.ultimoMensaje || ""}</div>
+        </div>
+        <div style="text-align:right;">
+          ${badgeEstadoPedido(p.estado)}
+          <div style="margin-top:6px; font-size:14px; color:var(--principal);">${totalTxt}</div>
+        </div>
+      </div>
+    `;
+    card.onclick = () => abrirChatPorId(p.id);
+    cont.appendChild(card);
+  });
+}
+
+// ============================================
+// PANTALLA DE CHAT EN TIEMPO REAL
+// ============================================
+function detenerEscuchaChat() {
+  if (unsubPedido) { unsubPedido(); unsubPedido = null; }
+  if (unsubMensajes) { unsubMensajes(); unsubMensajes = null; }
+  pedidoActualId = null;
+  pedidoActualData = null;
+}
+
+function abrirChatPorId(pedidoId) {
+  detenerEscuchaChat();
+  pedidoActualId = pedidoId;
+  _mostrarVista("chat");
+
+  const user = _getUsuario();
+
+  // Escuchar datos del pedido (estado y ticket)
+  unsubPedido = onSnapshot(doc(db, "pedidos", pedidoId), (snap) => {
+    if (!snap.exists()) return;
+    pedidoActualData = { id: snap.id, ...snap.data() };
+    const soyVendedor = pedidoActualData.tiendaId === user.uid;
+
+    document.getElementById("chat-titulo").textContent = soyVendedor
+      ? `👤 @${pedidoActualData.compradorNombre}`
+      : `🏪 ${pedidoActualData.tiendaNombre}`;
+    document.getElementById("chat-estado-badge").innerHTML = badgeEstadoPedido(pedidoActualData.estado);
+
+    // Botón de crear/editar ticket solo para el vendedor (si aún no está pagado)
+    const btnTicket = document.getElementById("btn-abrir-modal-ticket");
+    btnTicket.style.display = (soyVendedor && !pedidoActualData.pagado) ? "inline-flex" : "none";
+
+    renderBannerTicket(pedidoActualData, soyVendedor);
+  });
+
+  // Escuchar mensajes en tiempo real
+  const qMsg = query(collection(db, "pedidos", pedidoId, "mensajes"), orderBy("creadoEn", "asc"));
+  unsubMensajes = onSnapshot(qMsg, (snap) => {
+    const cont = document.getElementById("chat-mensajes");
+    cont.innerHTML = "";
+    snap.docs.forEach(d => {
+      const m = d.data();
+      const div = document.createElement("div");
+      if (m.tipo === "sistema") {
+        div.className = "chat-msg-sistema";
+        div.textContent = m.texto;
+      } else {
+        const esMio = m.autorUid === user.uid;
+        div.className = `chat-burbuja ${esMio ? "mia" : "otra"}`;
+        div.innerHTML = `
+          <div class="chat-autor">${esMio ? "Tú" : m.autorNombre}</div>
+          <div class="chat-texto">${m.texto.replace(/\n/g, "<br>")}</div>
+        `;
+      }
+      cont.appendChild(div);
+    });
+    cont.scrollTop = cont.scrollHeight;
+  });
+}
+
+function renderBannerTicket(p, soyVendedor) {
+  const banner = document.getElementById("chat-ticket-banner");
+  if (!p.ticket) {
+    banner.style.display = "none";
+    return;
+  }
+
+  banner.style.display = "block";
+  const itemsHTML = (p.ticket.items || [])
+    .map(i => `<div class="ticket-item-linea"><span>${i.desc}</span><strong>$${Number(i.precio).toFixed(2)}</strong></div>`)
+    .join("");
+
+  let accionHTML = "";
+  if (p.pagado) {
+    accionHTML = `
+      <div class="ticket-pagado-ok">✓ Ticket pagado</div>
+      <button type="button" class="btn-guardar" id="btn-solicitar-envio-chat" style="margin-top:8px; background:var(--cta);">
+        🛵 Solicitar envío a domicilio (Bloque 3)
+      </button>
+    `;
+  } else if (soyVendedor) {
+    accionHTML = `
+      <button type="button" class="btn-guardar" id="btn-marcar-pagado" style="margin-top:10px; background:var(--cta);">
+        ✓ Marcar ticket como pagado
+      </button>
+    `;
+  } else {
+    accionHTML = `<div class="nota-chica" style="margin-top:8px;">Paga directo a la tienda (efectivo/transferencia). Cuando el vendedor confirme tu pago, aquí se activará el envío a domicilio.</div>`;
+  }
+
+  banner.innerHTML = `
+    <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">🧾 Ticket de compra</div>
+    ${itemsHTML}
+    ${p.ticket.nota ? `<div class="nota-chica" style="margin-top:6px;">Nota: ${p.ticket.nota}</div>` : ""}
+    <div class="ticket-total-linea"><span>Total productos:</span><strong>$${Number(p.ticket.total).toFixed(2)} MXN</strong></div>
+    ${accionHTML}
+  `;
+
+  const btnPagado = document.getElementById("btn-marcar-pagado");
+  if (btnPagado) {
+    btnPagado.onclick = async () => {
+      if (!confirm("¿Confirmas que ya recibiste el pago de este ticket?")) return;
+      await updateDoc(doc(db, "pedidos", p.id), {
+        pagado: true,
+        estado: "pagado",
+        ultimoMensaje: "✓ Ticket marcado como pagado",
+        actualizadoEn: serverTimestamp()
+      });
+      await enviarMensaje(p.id, "✓ La tienda confirmó el pago del ticket. Ya se puede solicitar el envío a domicilio.", "sistema");
+    };
+  }
+
+  const btnEnvio = document.getElementById("btn-solicitar-envio-chat");
+  if (btnEnvio) {
+    btnEnvio.onclick = () => alert("¡Listo! En el Bloque 3 este botón abrirá el mapa de entrega, calculará los $6.67/km y lanzará el viaje al panel de repartidores.");
+  }
+}
+
+async function enviarMensaje(pedidoId, texto, tipo = "texto") {
+  const user = _getUsuario();
+  const perfil = _getPerfil();
+  await addDoc(collection(db, "pedidos", pedidoId, "mensajes"), {
+    autorUid: user.uid,
+    autorNombre: perfil?.nombreUsuario || "Usuario",
+    texto,
+    tipo,
+    creadoEn: serverTimestamp()
+  });
+  if (tipo === "texto") {
+    await updateDoc(doc(db, "pedidos", pedidoId), {
+      ultimoMensaje: texto,
+      actualizadoEn: serverTimestamp()
+    });
+  }
+}
+
+// ============================================
+// GENERADOR DE TICKET (VENDEDOR)
+// ============================================
+function abrirModalTicket() {
+  ticketItemsTemp = pedidoActualData?.ticket?.items ? [...pedidoActualData.ticket.items] : [];
+  document.getElementById("ticket-nota-input").value = pedidoActualData?.ticket?.nota || "";
+  dibujarItemsTicketTemp();
+  document.getElementById("modal-ticket").style.display = "flex";
+}
+
+function agregarItemTicketTemp() {
+  const desc = document.getElementById("ticket-item-desc").value.trim();
+  const precio = parseFloat(document.getElementById("ticket-item-precio").value);
+  if (!desc || isNaN(precio) || precio < 0) return;
+  ticketItemsTemp.push({ desc, precio });
+  document.getElementById("ticket-item-desc").value = "";
+  document.getElementById("ticket-item-precio").value = "";
+  dibujarItemsTicketTemp();
+}
+
+function dibujarItemsTicketTemp() {
+  const cont = document.getElementById("ticket-items-lista");
+  cont.innerHTML = "";
+  let total = 0;
+  ticketItemsTemp.forEach((item, idx) => {
+    total += Number(item.precio);
+    const row = document.createElement("div");
+    row.className = "producto-vendedor-item";
+    row.innerHTML = `<span>${item.desc} — <strong>$${Number(item.precio).toFixed(2)}</strong></span><button type="button">✕</button>`;
+    row.querySelector("button").onclick = () => { ticketItemsTemp.splice(idx, 1); dibujarItemsTicketTemp(); };
+    cont.appendChild(row);
+  });
+  document.getElementById("ticket-total-preview").textContent = `$${total.toFixed(2)} MXN`;
+}
+
+async function enviarTicketAlChat() {
+  if (!ticketItemsTemp.length) { alert("Agrega al menos un producto al ticket."); return; }
+  const total = ticketItemsTemp.reduce((acc, i) => acc + Number(i.precio), 0);
+  const nota = document.getElementById("ticket-nota-input").value.trim();
+
+  await updateDoc(doc(db, "pedidos", pedidoActualId), {
+    estado: "ticket_enviado",
+    ticket: { items: ticketItemsTemp, total, nota },
+    ultimoMensaje: `🧾 Ticket enviado ($${total.toFixed(2)})`,
+    actualizadoEn: serverTimestamp()
+  });
+
+  await enviarMensaje(pedidoActualId, `🧾 La tienda envió un ticket por $${total.toFixed(2)} MXN.`, "sistema");
+  document.getElementById("modal-ticket").style.display = "none";
+}
