@@ -1,3 +1,4 @@
+import { initChat, abrirChatConTienda, abrirListaPedidos } from "./chat.js";
 import { auth, db } from "./firebase-config.js";
 import {
   createUserWithEmailAndPassword,
@@ -168,8 +169,10 @@ function textoCategorias(t) {
 }
 
 function mostrarVista(nombre, tiendaId = null) {
-  ["principal", "perfil", "vendedor", "cuenta"].forEach(v => {
-    document.getElementById(`vista-${v}`).style.display = v === nombre ? "block" : "none";
+  ["principal", "perfil", "vendedor", "cuenta", "pedidos", "chat"].forEach(v => {
+    const el = document.getElementById(`vista-${v}`);
+    if (!el) return;
+    el.style.display = v === nombre ? (v === "chat" ? "flex" : "block") : "none";
   });
   const enModoMapa = nombre === "principal" && document.getElementById("mapa-contenedor").style.display === "block";
   document.body.classList.toggle("modo-mapa", enModoMapa);
@@ -691,7 +694,7 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
   }
 
   document.getElementById("btn-favorito-perfil").onclick = () => alternarFavorito(t);
-  document.getElementById("btn-abrir-chat-tienda").onclick = () => alert("Listo para el Bloque 2: aquí se abrirá el chat en tiempo real con la tienda para armar tu ticket y pedir repartidor.");
+ document.getElementById("btn-abrir-chat-tienda").onclick = () => abrirChatConTienda(t);
   mostrarVista("perfil", t.id);
 }
 
@@ -1071,6 +1074,16 @@ document.getElementById("btn-buscar").onclick = () => {
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
 dibujarCategorias();
+
+initChat({
+  getUsuario: () => usuarioActual,
+  getPerfil: () => perfilUsuario,
+  mostrarVista
+});
+document.getElementById("menu-btn-pedidos").onclick = () => {
+  cerrarMenu();
+  abrirListaPedidos();
+};
 
 // Restaurar pantalla exacta tras recarga accidental
 let vistaRestaurada = false;
