@@ -142,6 +142,13 @@ function badgeEstadoHTML(estado) {
   return `<span class="badge-estado badge-disponible">Disponible</span>`;
 }
 
+function formatearPrecio(precio) {
+  if (!precio) return "Cotizar";
+  const txt = String(precio).trim();
+  if (txt.startsWith("$")) return txt;
+  return /^\d/.test(txt) ? `$${txt}` : txt;
+}
+
 function emojiDeCategoria(nombre) {
   const c = categorias.find(x => x.nombre === nombre);
   return c ? c.emoji : "";
