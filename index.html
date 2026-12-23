@@ -74,139 +74,172 @@
     <div class="perfil-cuerpo" id="perfil-cuerpo"></div>
   </div>
 
-  <!-- VISTA VENDEDOR (CREAR / EDITAR TIENDA) -->
+  <!-- VISTA VENDEDOR (PANEL DE MI TIENDA EN 3 SECCIONES) -->
   <div id="vista-vendedor" class="vista-oculta">
     <button class="btn-volver" id="btn-volver-vendedor">← Volver al mercado</button>
     <div class="vendedor-cuerpo">
-      <h2 class="titulo-vista">Mi tienda en Tianguis</h2>
+      <h2 class="titulo-vista" id="vendedor-titulo-principal">Mi tienda en Tianguis</h2>
 
-      <div class="vendedor-titulo-seccion">Foto principal del negocio (cuadrada 1:1) y logo</div>
-      <div class="vendedor-fotos-wrap">
-        <label class="vendedor-portada-upload" id="portada-upload">
-          + Foto cuadrada del negocio
-          <input type="file" accept="image/*" id="input-portada" style="display:none">
-        </label>
-        <label class="vendedor-avatar-upload" id="avatar-upload">
-          + Logo
-          <input type="file" accept="image/*" id="input-avatar" style="display:none">
-        </label>
+      <!-- Pestañas de navegación (ocultas durante el paso inicial de registro) -->
+      <div class="vendedor-tabs" id="vendedor-tabs">
+        <button type="button" class="v-tab activa" data-tab="datos">🏪 Datos generales</button>
+        <button type="button" class="v-tab" data-tab="productos">📦 Mis productos</button>
+        <button type="button" class="v-tab" data-tab="tipo">⚙️ Tipo de tienda</button>
       </div>
 
-      <div class="vendedor-titulo-seccion">Nombre del emprendimiento *</div>
-      <input type="text" class="campo" id="input-nombre-negocio" placeholder="Ej. iuku, Frutería Doña Mary...">
-
-      <div class="vendedor-titulo-seccion">Categoría principal *</div>
-      <select class="campo" id="input-categoria-1"></select>
-      <select class="campo" id="input-subcategoria-1"></select>
-
-      <div class="vendedor-titulo-seccion">Segunda categoría (opcional)</div>
-      <select class="campo" id="input-categoria-2"></select>
-      <select class="campo" id="input-subcategoria-2"></select>
-
-      <div class="vendedor-titulo-seccion">WhatsApp del negocio (10 dígitos) *</div>
-      <input type="tel" class="campo" id="input-whatsapp" placeholder="Ej. 9991234567">
-
-      <div class="vendedor-titulo-seccion">¿A qué te dedicas?</div>
-      <textarea class="campo" id="input-descripcion" placeholder="Cuéntale a la gente qué vendes y tus horarios..."></textarea>
-
-      <!-- MODALIDAD DE UBICACIÓN -->
-      <div class="vendedor-titulo-seccion">¿Cómo funciona tu ubicación? *</div>
-      <div class="selector-tarjetas" id="selector-ubicacion">
-        <button type="button" class="opcion-card activa" data-ubicacion="fijo">
-          <strong>📍 Negocio fijo</strong>
-          <span>Siempre en el mismo punto</span>
-        </button>
-        <button type="button" class="opcion-card" data-ubicacion="dias">
-          <strong>🗓️ Por días (Tianguis)</strong>
-          <span>Distintos puntos en la semana</span>
-        </button>
-        <button type="button" class="opcion-card" data-ubicacion="hora">
-          <strong>🚐 Por hora / Rodante</strong>
-          <span>Actualizas tu GPS al momento</span>
-        </button>
-      </div>
-
-      <!-- Ubicación: Fijo -->
-      <div id="panel-ubicacion-fijo" class="subpanel">
-        <button type="button" class="btn-secundario" id="btn-gps-tienda" style="width:100%; margin-bottom:8px;">📍 Usar mi ubicación actual</button>
-        <div id="mapa-picker" class="mapa-picker"></div>
-        <div id="picker-coords-texto" class="nota-chica">Arrastra el pin hasta tu negocio.</div>
-      </div>
-
-      <!-- Ubicación: Por días (7 links de Google Maps) -->
-      <div id="panel-ubicacion-dias" class="subpanel" style="display:none;">
-        <div class="nota-chica" style="margin-bottom:8px;">Pega el link de Google Maps de los días que abres (deja vacíos los días que descansas):</div>
-        <div id="inputs-dias-semana" class="dias-semana-grid"></div>
-      </div>
-
-      <!-- Ubicación: Por hora -->
-      <div id="panel-ubicacion-hora" class="subpanel" style="display:none;">
-        <div class="nota-chica">Ideal para cafeterías rodantes o puestos móviles. Cada vez que te muevas, pulsa este botón para actualizar tu punto en el mapa:</div>
-        <button type="button" class="btn-guardar" id="btn-gps-hora" style="margin-top:10px; background:var(--cta);">📍 Actualizar mi ubicación ahora</button>
-        <div id="hora-coords-texto" class="nota-chica" style="margin-top:6px;">Sin ubicación actualizada aún.</div>
-      </div>
-
-      <!-- TIPO DE NEGOCIO -->
-      <div class="vendedor-titulo-seccion">¿Cómo manejas tus productos? *</div>
-      <div class="selector-tarjetas" id="selector-tipo-negocio">
-        <button type="button" class="opcion-card activa" data-tipo="catalogo">
-          <strong>📦 Catálogo estable</strong>
-          <span>Precios fijos / Google Sheets</span>
-        </button>
-        <button type="button" class="opcion-card" data-tipo="variable">
-          <strong>🥑 Precio variable</strong>
-          <span>Frutas, panadería, cotización</span>
-        </button>
-        <button type="button" class="opcion-card" data-tipo="diario">
-          <strong>✨ Cambios diarios</strong>
-          <span>Paca, piezas únicas (Historias 24h)</span>
-        </button>
-      </div>
-
-      <!-- Tipo 1: Catálogo estable + Google Sheets -->
-      <div id="panel-tipo-catalogo" class="subpanel">
-        <div class="caja-sheets">
-          <div style="font-weight:600; font-size:13.5px;">📊 Vincular hoja de Google Sheets (estilo WooCommerce)</div>
-          <div class="nota-chica">En tu Sheet ve a <em>Archivo → Compartir → Publicar en la web → CSV</em> y pega el enlace aquí. Detecta automáticamente: Código, Categoría, Nombre de producto, Modelo, Variante, Precio y Stock.</div>
-          <input type="url" class="campo" id="input-sheets-url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv">
-          <button type="button" class="btn-secundario" id="btn-sync-sheets" style="width:100%;">🔄 Sincronizar catálogo desde Sheets</button>
-          <div id="sheets-estado" class="nota-chica"></div>
+      <!-- SECCIÓN 1: DATOS GENERALES -->
+      <div id="tab-vendedor-datos" class="v-tab-panel">
+        <div class="vendedor-titulo-seccion">Foto principal del negocio (cuadrada 1:1) y logo</div>
+        <div class="vendedor-fotos-wrap">
+          <label class="vendedor-portada-upload" id="portada-upload">
+            + Foto cuadrada del negocio
+            <input type="file" accept="image/*" id="input-portada" style="display:none">
+          </label>
+          <label class="vendedor-avatar-upload" id="avatar-upload">
+            + Logo
+            <input type="file" accept="image/*" id="input-avatar" style="display:none">
+          </label>
         </div>
 
-        <div class="vendedor-titulo-seccion">O agrega productos manualmente</div>
-        <div class="form-producto">
-          <input type="text" class="campo" id="input-producto-nombre" placeholder="Nombre del producto">
-          <input type="text" class="campo" id="input-producto-precio" placeholder="Precio (ej. $199)">
-          <button type="button" class="btn-secundario" id="btn-agregar-producto">+ Agregar producto</button>
+        <div class="vendedor-titulo-seccion">Nombre del emprendimiento *</div>
+        <input type="text" class="campo" id="input-nombre-negocio" placeholder="Ej. iuku, Frutería Doña Mary...">
+
+        <div class="vendedor-titulo-seccion">Categoría principal *</div>
+        <select class="campo" id="input-categoria-1"></select>
+        <select class="campo" id="input-subcategoria-1"></select>
+
+        <div class="vendedor-titulo-seccion">Segunda categoría (opcional)</div>
+        <select class="campo" id="input-categoria-2"></select>
+        <select class="campo" id="input-subcategoria-2"></select>
+
+        <div class="vendedor-titulo-seccion">WhatsApp del negocio (10 dígitos) *</div>
+        <input type="tel" class="campo" id="input-whatsapp" placeholder="Ej. 9991234567">
+
+        <div class="vendedor-titulo-seccion">¿A qué te dedicas?</div>
+        <textarea class="campo" id="input-descripcion" placeholder="Cuéntale a la gente qué vendes y tus horarios..."></textarea>
+
+        <!-- Gestión de la ubicación elegida -->
+        <div class="vendedor-titulo-seccion">Ubicación de tu negocio</div>
+        <div id="panel-ubicacion-fijo" class="subpanel">
+          <button type="button" class="btn-secundario" id="btn-gps-tienda" style="width:100%; margin-bottom:8px;">📍 Usar mi ubicación actual</button>
+          <div id="mapa-picker" class="mapa-picker"></div>
+          <div id="picker-coords-texto" class="nota-chica">Arrastra el pin hasta tu negocio.</div>
         </div>
-        <div class="lista-productos-vendedor" id="lista-productos-vendedor"></div>
-      </div>
 
-      <!-- Tipo 2: Precio variable / Disponibilidad -->
-      <div id="panel-tipo-variable" class="subpanel" style="display:none;">
-        <div class="nota-chica">Tus clientes verán tus productos de referencia sin precio fijo y podrán cotizar al día contigo por chat.</div>
-        <div class="vendedor-titulo-seccion">Producto estrella</div>
-        <input type="text" class="campo" id="input-estrella" placeholder="Ej. Aguacate hass, Pan de masa madre...">
-        <div class="vendedor-titulo-seccion">Lista de productos que sueles manejar</div>
-        <div class="form-producto">
-          <input type="text" class="campo" id="input-var-nombre" placeholder="Ej. Tomate, Limón, Miel...">
-          <button type="button" class="btn-secundario" id="btn-agregar-var">+ Agregar a referencia</button>
+        <div id="panel-ubicacion-dias" class="subpanel" style="display:none;">
+          <div class="nota-chica" style="margin-bottom:8px;">Pega el link de Google Maps de los días que abres (deja vacíos los días que descansas):</div>
+          <div id="inputs-dias-semana" class="dias-semana-grid"></div>
         </div>
-        <div class="lista-productos-vendedor" id="lista-productos-variable"></div>
+
+        <div id="panel-ubicacion-hora" class="subpanel" style="display:none;">
+          <div class="nota-chica">Cada vez que te muevas de punto, pulsa este botón para actualizar tu ubicación en el mapa:</div>
+          <button type="button" class="btn-guardar" id="btn-gps-hora" style="margin-top:10px; background:var(--cta);">📍 Actualizar mi ubicación ahora</button>
+          <div id="hora-coords-texto" class="nota-chica" style="margin-top:6px;">Sin ubicación actualizada aún.</div>
+        </div>
       </div>
 
-      <!-- Tipo 3: Cambios diarios (Historias 24h) -->
-      <div id="panel-tipo-diario" class="subpanel" style="display:none;">
-        <div class="nota-chica">Sube fotos de lo que tienes hoy. Cada historia dura 24 horas y desaparece automáticamente.</div>
-        <input type="text" class="campo" id="input-historia-nota" placeholder="Texto corto o precio (ej. Chamarra mezclilla M - $180)">
-        <label class="btn-lo-del-dia" style="display:block; text-align:center; margin-top:8px;">
-          📸 Subir foto de lo de hoy (24h)
-          <input type="file" accept="image/*" id="input-historia-foto" style="display:none">
-        </label>
-        <div id="lista-historias-vendedor" class="historias-grid"></div>
+      <!-- SECCIÓN 2: MIS PRODUCTOS (CATÁLOGO SIMPLE UNIVERSAL + EXTRAS SEGÚN TIPO) -->
+      <div id="tab-vendedor-productos" class="v-tab-panel" style="display:none;">
+        <div class="subpanel" style="margin-top:0;">
+          <div style="font-weight:700; font-size:15px;">Agregar producto al catálogo</div>
+          <div class="nota-chica">Puedes subir la foto en cualquier formato (vertical, horizontal o cuadrada). Se guarda original para verse a detalle.</div>
+
+          <label class="btn-secundario" style="display:block; text-align:center; margin-top:10px;">
+            📷 Elegir foto del producto (opcional)
+            <input type="file" accept="image/*" id="input-prod-foto" style="display:none">
+          </label>
+          <div id="preview-prod-foto-wrap" style="display:none; margin-top:8px; text-align:center;">
+            <img id="preview-prod-foto" style="max-height:130px; max-width:100%; border-radius:10px; border:1px solid var(--borde);" alt="Vista previa">
+          </div>
+
+          <input type="text" class="campo" id="input-prod-nombre" placeholder="Nombre del producto (ej. Aguacate hass, Funda Magsafe)">
+          <input type="text" class="campo" id="input-prod-precio" placeholder="Precio (ej. $199 o $65/kg)">
+          <select class="campo" id="input-prod-estado">
+            <option value="disponible">🟢 Disponible</option>
+            <option value="agotado">🔴 Agotado</option>
+            <option value="temporada">🟡 Por temporada</option>
+          </select>
+          <button type="button" class="btn-secundario" id="btn-agregar-prod-simple" style="width:100%; background:var(--fondo);">+ Agregar a mi catálogo</button>
+        </div>
+
+        <div class="vendedor-titulo-seccion">Tus productos (edita precio o estado al instante)</div>
+        <div id="lista-catalogo-simple" class="lista-productos-vendedor"></div>
+
+        <!-- EXTRA MODO 1: GOOGLE SHEETS COMPLETO (ESTABLE / WOOCOMMERCE) -->
+        <div id="extra-modo-catalogo" class="subpanel" style="display:none;">
+          <div class="caja-sheets">
+            <div style="font-weight:700; font-size:13.5px;">📊 Sincronización avanzada con Google Sheets (Modelos / Variantes / Stock)</div>
+            <div class="nota-chica">En Google Sheets ve a <em>Archivo → Compartir → Publicar en la web → CSV</em> y pega el enlace aquí.</div>
+            <input type="url" class="campo" id="input-sheets-url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv">
+            <button type="button" class="btn-secundario" id="btn-sync-sheets" style="width:100%;">🔄 Sincronizar catálogo avanzado</button>
+            <div id="sheets-estado" class="nota-chica"></div>
+          </div>
+        </div>
+
+        <!-- EXTRA MODO 2: GOOGLE SHEETS SIMPLE (PRECIO VARIABLE) -->
+        <div id="extra-modo-variable" class="subpanel" style="display:none;">
+          <div class="caja-sheets">
+            <div style="font-weight:700; font-size:13.5px;">🥑 Actualización rápida desde Google Sheets (Precio variable)</div>
+            <div class="nota-chica">Sube una hoja simple con columnas <strong>Nombre, Precio, Estado</strong> (disponible / agotado / temporada) para actualizar tus precios del día en un clic.</div>
+            <input type="url" class="campo" id="input-sheets-simple-url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv">
+            <button type="button" class="btn-secundario" id="btn-sync-sheets-simple" style="width:100%;">🔄 Actualizar precios desde Sheets</button>
+            <div id="sheets-simple-estado" class="nota-chica"></div>
+          </div>
+        </div>
+
+        <!-- EXTRA MODO 3: HISTORIAS 24H (CAMBIOS DIARIOS) -->
+        <div id="extra-modo-diario" class="subpanel" style="display:none;">
+          <div style="font-weight:700; font-size:14px;">✨ Historias de 24 horas (Lo de hoy)</div>
+          <div class="nota-chica">Ideal para ropa de paca o piezas únicas. Cada foto desaparece sola a las 24 horas.</div>
+          <input type="text" class="campo" id="input-historia-nota" placeholder="Descripción o precio (ej. Chamarra mezclilla M - $180)">
+          <label class="btn-lo-del-dia" style="display:block; text-align:center; margin-top:8px;">
+            📸 Subir historia de hoy (24h)
+            <input type="file" accept="image/*" id="input-historia-foto" style="display:none">
+          </label>
+          <div id="lista-historias-vendedor" class="historias-grid"></div>
+        </div>
       </div>
 
-      <button type="button" class="btn-guardar" id="btn-guardar-tienda">Guardar mi tienda</button>
+      <!-- SECCIÓN 3: TIPO DE TIENDA (CONFIGURACIÓN INICIAL Y AJUSTES) -->
+      <div id="tab-vendedor-tipo" class="v-tab-panel" style="display:none;">
+        <div class="nota-chica" style="margin-bottom:12px;">Elige cómo opera tu emprendimiento. Puedes cambiar esto cuando quieras.</div>
+
+        <div class="vendedor-titulo-seccion">1. ¿Cómo funciona tu ubicación?</div>
+        <div class="selector-vertical" id="selector-ubicacion">
+          <button type="button" class="opcion-card-detallada activa" data-ubicacion="fijo">
+            <strong>📍 Negocio fijo</strong>
+            <span>Tienes un local, casa o punto establecido siempre en el mismo lugar.</span>
+          </button>
+          <button type="button" class="opcion-card-detallada" data-ubicacion="dias">
+            <strong>🗓️ Desplazable por días (Tianguis / Bazares)</strong>
+            <span>Te pones en distintos puntos según el día de la semana (puedes guardar hasta 7 links de Google Maps).</span>
+          </button>
+          <button type="button" class="opcion-card-detallada" data-ubicacion="hora">
+            <strong>🚐 Desplazable por hora / Rodante</strong>
+            <span>Cafeterías rodantes o puestos móviles que cambian de lugar y actualizan su GPS al momento.</span>
+          </button>
+        </div>
+
+        <div class="vendedor-titulo-seccion">2. ¿Cómo manejas tus productos?</div>
+        <div class="selector-vertical" id="selector-tipo-negocio">
+          <button type="button" class="opcion-card-detallada activa" data-tipo="catalogo">
+            <strong>📦 Catálogo estable</strong>
+            <span>Tus productos y precios cambian poco (accesorios, ferretería, artesanías). Desbloquea vinculación con Google Sheets (modelos, variantes y stock).</span>
+          </button>
+          <button type="button" class="opcion-card-detallada" data-tipo="variable">
+            <strong>🥑 Precio variable / Disponibilidad</strong>
+            <span>Fruterías, verdulerías o panaderías donde los precios cambian seguido. Incluye edición rápida de precios y hoja simple de Sheets.</span>
+          </button>
+          <button type="button" class="opcion-card-detallada" data-tipo="diario">
+            <strong>✨ Cambios diarios (Historias 24h)</strong>
+            <span>Ropa de segunda mano (paca) o piezas únicas. Desbloquea historias de 24 horas para mostrar lo que llegó hoy.</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-guardar" id="btn-continuar-registro" style="display:none;">Continuar a datos de mi tienda →</button>
+      </div>
+
+      <button type="button" class="btn-guardar" id="btn-guardar-tienda">Guardar cambios de mi tienda</button>
       <div class="guardado-nota" id="guardado-nota-tienda"></div>
     </div>
   </div>
@@ -215,7 +248,6 @@
   <div id="vista-cuenta" class="vista-oculta">
     <button class="btn-volver" id="btn-volver-cuenta">← Volver</button>
     <div class="cuenta-cuerpo">
-      <!-- Invitado -->
       <div id="cuenta-invitado">
         <div class="cuenta-encabezado">
           <div class="logo" style="margin-left:0;">Tianguis</div>
@@ -243,7 +275,6 @@
         </form>
       </div>
 
-      <!-- Autenticado (solo datos de perfil personal) -->
       <div id="cuenta-perfil" style="display:none;">
         <h2 class="titulo-vista">Mi perfil</h2>
         <div class="perfil-nombre" id="cuenta-nombre-usuario" style="margin-bottom:14px;"></div>
@@ -273,7 +304,18 @@
     </div>
   </div>
 
-  <!-- MODAL RECORTE DE IMÁGENES -->
+  <!-- MODAL DETALLE DE PRODUCTO (FOTO EN FORMATO ORIGINAL) -->
+  <div id="modal-producto-detalle" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja" style="max-width:460px; position:relative;">
+      <button type="button" id="btn-cerrar-prod-detalle" class="tarjeta-cerrar" style="top:12px; right:12px;">✕</button>
+      <div id="detalle-prod-img-wrap" style="text-align:center; margin-bottom:12px;"></div>
+      <div id="detalle-prod-nombre" style="font-size:18px; font-weight:700;"></div>
+      <div id="detalle-prod-precio" style="font-size:17px; font-weight:700; color:var(--principal); margin-top:4px;"></div>
+      <div id="detalle-prod-estado" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL RECORTE DE IMÁGENES (SOLO PORTADA/LOGO) -->
   <div id="modal-recorte" class="modal-recorte" style="display:none;">
     <div class="modal-recorte-caja">
       <div class="recorte-visor" id="recorte-visor">
