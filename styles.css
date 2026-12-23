@@ -216,9 +216,31 @@ body.modo-mapa main#lista-tiendas { display: none !important; }
   display: block;
 }
 .prod-card-body { padding: 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.prod-card-nombre { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
-.prod-card-precio { font-size: 14.5px; font-weight: 700; color: var(--principal); margin-top: auto; }
+.prod-card-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
 
+.prod-card-precio {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--principal);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.prod-card-nombre {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
 .badge-estado {
   display: inline-block; font-size: 10.5px; font-weight: 700;
   padding: 3px 7px; border-radius: 999px; width: fit-content;
