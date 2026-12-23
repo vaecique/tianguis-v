@@ -11,6 +11,10 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+html, body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   background: var(--fondo);
   color: var(--texto);
