@@ -679,7 +679,7 @@ function abrirPerfilTienda(t) {
 
   document.getElementById("btn-favorito-perfil").onclick = () => alternarFavorito(t);
   document.getElementById("btn-abrir-chat-tienda").onclick = () => alert("Listo para el Bloque 2: aquí se abrirá el chat en tiempo real con la tienda para armar tu ticket y pedir repartidor.");
-  mostrarVista("perfil");
+  mostrarVista("perfil", t.id);
 }
 
 async function alternarFavorito(t) {
