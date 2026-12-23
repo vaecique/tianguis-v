@@ -20,6 +20,7 @@
     <button class="menu-item-grande" id="menu-btn-favoritos">
       ♥ Favoritos <span id="menu-contador-favoritos" class="menu-contador"></span>
     </button>
+    <button class="menu-item-grande" id="menu-btn-pedidos">💬 Mis pedidos</button>
     <button class="menu-item-grande" id="menu-btn-vendedor">🚀 Quiero vender</button>
     <button class="menu-item-grande" id="menu-btn-repartidor" style="display:none;">🛵 Panel repartidor</button>
     <div class="menu-separador"></div>
@@ -325,6 +326,64 @@
       <div class="modal-recorte-botones">
         <button type="button" id="btn-recorte-cancelar" class="btn-secundario">Cancelar</button>
         <button type="button" id="btn-recorte-confirmar" class="btn-guardar">Usar esta parte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA MIS PEDIDOS (COMPRAS Y VENTAS) -->
+  <div id="vista-pedidos" class="vista-oculta">
+    <button class="btn-volver" id="btn-volver-pedidos">← Volver</button>
+    <div class="cuenta-cuerpo">
+      <h2 class="titulo-vista">💬 Mis pedidos</h2>
+      <div class="cuenta-toggle" id="pedidos-tabs" style="display:none;">
+        <button id="tab-pedidos-compras" class="activo">Mis compras</button>
+        <button id="tab-pedidos-ventas">Ventas de mi tienda</button>
+      </div>
+      <div id="lista-pedidos-contenedor" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- VISTA CHAT EN TIEMPO REAL -->
+  <div id="vista-chat" class="vista-oculta chat-pantalla">
+    <div class="chat-header">
+      <button class="btn-volver" id="btn-volver-chat" style="padding:10px 12px;">←</button>
+      <div style="flex:1;">
+        <div id="chat-titulo" style="font-weight:700; font-size:15.5px;"></div>
+        <div id="chat-estado-badge" style="margin-top:2px;"></div>
+      </div>
+      <button type="button" id="btn-abrir-modal-ticket" class="btn-secundario" style="display:none; margin-top:0; padding:7px 10px; font-size:12px;">🧾 Ticket</button>
+    </div>
+
+    <div id="chat-ticket-banner" class="chat-ticket-banner" style="display:none;"></div>
+    <div id="chat-mensajes" class="chat-mensajes"></div>
+
+    <form id="form-chat-enviar" class="chat-barra-envio">
+      <input type="text" id="chat-input-texto" class="campo" style="margin-top:0; flex:1;" placeholder="Escribe un mensaje..." autocomplete="off">
+      <button type="submit" class="btn-chat-enviar">Enviar</button>
+    </form>
+  </div>
+
+  <!-- MODAL CREAR / EDITAR TICKET (SOLO VENDEDOR) -->
+  <div id="modal-ticket" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja">
+      <h3 style="margin-bottom:8px; font-size:17px;">🧾 Armar ticket de compra</h3>
+      <div class="nota-chica" style="margin-bottom:8px;">Agrega los productos acordados. El envío se calcula aparte al confirmar el pago.</div>
+      <input type="text" class="campo" id="ticket-item-desc" placeholder="Producto (ej. 1kg Aguacate, Funda iPhone 14)">
+      <input type="number" step="0.01" class="campo" id="ticket-item-precio" placeholder="Precio en MXN (ej. 199)">
+      <button type="button" class="btn-secundario" id="btn-ticket-add-item" style="width:100%;">+ Agregar al ticket</button>
+
+      <div id="ticket-items-lista" class="lista-productos-vendedor" style="margin-top:10px;"></div>
+
+      <div class="ticket-total-linea" style="margin-top:12px;">
+        <span>Total:</span>
+        <strong id="ticket-total-preview">$0.00 MXN</strong>
+      </div>
+
+      <input type="text" class="campo" id="ticket-nota-input" placeholder="Nota opcional (ej. CLABE para transferencia)">
+
+      <div class="modal-recorte-botones" style="margin-top:14px;">
+        <button type="button" id="btn-cerrar-modal-ticket" class="btn-secundario">Cancelar</button>
+        <button type="button" id="btn-ticket-enviar" class="btn-guardar">Enviar ticket</button>
       </div>
     </div>
   </div>
