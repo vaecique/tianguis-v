@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Tianguis — Consumo local en Mérida</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -363,16 +363,34 @@
     </form>
   </div>
 
-  <!-- MODAL CREAR / EDITAR TICKET (SOLO VENDEDOR) -->
+ <!-- MODAL CREAR / EDITAR TICKET (SOLO VENDEDOR) -->
   <div id="modal-ticket" class="modal-recorte" style="display:none;">
     <div class="modal-recorte-caja">
       <h3 style="margin-bottom:8px; font-size:17px;">🧾 Armar ticket de compra</h3>
-      <div class="nota-chica" style="margin-bottom:8px;">Agrega los productos acordados. El envío se calcula aparte al confirmar el pago.</div>
-      <input type="text" class="campo" id="ticket-item-desc" placeholder="Producto (ej. 1kg Aguacate, Funda iPhone 14)">
-      <input type="number" step="0.01" class="campo" id="ticket-item-precio" placeholder="Precio en MXN (ej. 199)">
-      <button type="button" class="btn-secundario" id="btn-ticket-add-item" style="width:100%;">+ Agregar al ticket</button>
 
-      <div id="ticket-items-lista" class="lista-productos-vendedor" style="margin-top:10px;"></div>
+      <!-- 1. Elegir directo de tu catálogo -->
+      <div id="ticket-catalogo-box" style="display:none; margin-bottom:12px;">
+        <div class="nota-chica" style="font-weight:600; color:var(--texto);">Elegir de mi catálogo / historias:</div>
+        <select class="campo" id="ticket-select-catalogo"></select>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <input type="number" step="0.01" class="campo" id="ticket-cat-precio" style="margin-top:0; flex:1;" placeholder="Precio MXN">
+          <button type="button" class="btn-secundario" id="btn-ticket-add-cat" style="margin-top:0; white-space:nowrap;">+ Agregar</button>
+        </div>
+      </div>
+
+      <!-- 2. Agregar concepto manual o monto extra (ej. envío) -->
+      <div class="nota-chica" style="font-weight:600; color:var(--texto);">Concepto manual o monto extra:</div>
+      <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+        <button type="button" class="pill-sub" id="btn-chip-envio">+ 🛵 Envío</button>
+        <button type="button" class="pill-sub" id="btn-chip-extra">+ ✨ Cargo extra</button>
+      </div>
+      <input type="text" class="campo" id="ticket-item-desc" placeholder="Concepto (ej. Envío a domicilio, 1kg Aguacate)">
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <input type="number" step="0.01" class="campo" id="ticket-item-precio" style="margin-top:0; flex:1;" placeholder="Monto MXN">
+        <button type="button" class="btn-secundario" id="btn-ticket-add-item" style="margin-top:0; white-space:nowrap;">+ Agregar</button>
+      </div>
+
+      <div id="ticket-items-lista" class="lista-productos-vendedor" style="margin-top:12px;"></div>
 
       <div class="ticket-total-linea" style="margin-top:12px;">
         <span>Total:</span>
@@ -387,7 +405,6 @@
       </div>
     </div>
   </div>
-
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script type="module" src="app.js"></script>
 </body>
