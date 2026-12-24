@@ -52,6 +52,16 @@ export function initChat({ getUsuario, getPerfil, mostrarVista }) {
     document.getElementById("modal-ticket").style.display = "none";
   };
   document.getElementById("btn-ticket-add-item").onclick = agregarItemTicketTemp;
+  document.getElementById("btn-ticket-add-cat").onclick = agregarItemDesdeCatalogo;
+  document.getElementById("ticket-select-catalogo").onchange = alCambiarSelectCatalogo;
+  document.getElementById("btn-chip-envio").onclick = () => {
+    document.getElementById("ticket-item-desc").value = "Envío a domicilio";
+    document.getElementById("ticket-item-precio").focus();
+  };
+  document.getElementById("btn-chip-extra").onclick = () => {
+    document.getElementById("ticket-item-desc").value = "Monto extra";
+    document.getElementById("ticket-item-precio").focus();
+  };
   document.getElementById("btn-ticket-enviar").onclick = enviarTicketAlChat;
 }
 
@@ -314,11 +324,100 @@ async function enviarMensaje(pedidoId, texto, tipo = "texto") {
 // ============================================
 // GENERADOR DE TICKET (VENDEDOR)
 // ============================================
-function abrirModalTicket() {
+let opcionesCatalogoTicket = [];
+
+function extraerNumeroPrecio(txt) {
+  if (txt === null || txt === undefined) return "";
+  const limpio = String(txt).replace(/[^0-9.]/g, "");
+  return limpio ? parseFloat(limpio) : "";
+}
+
+async function abrirModalTicket() {
   ticketItemsTemp = pedidoActualData?.ticket?.items ? [...pedidoActualData.ticket.items] : [];
   document.getElementById("ticket-nota-input").value = pedidoActualData?.ticket?.nota || "";
   dibujarItemsTicketTemp();
+
+  // Cargar productos de la tienda actual
+  opcionesCatalogoTicket = [];
+  const box = document.getElementById("ticket-catalogo-box");
+  const select = document.getElementById("ticket-select-catalogo");
+  select.innerHTML = "";
+
+  try {
+    const snap = await getDoc(doc(db, "tiendas", pedidoActualData.tiendaId));
+    if (snap.exists()) {
+      const t = snap.data();
+
+      // 1) Catálogo simple
+      (t.catalogoSimple || []).forEach(p => {
+        opcionesCatalogoTicket.push({
+          grupo: "Catálogo",
+          label: `${p.nombre}${p.precio ? ` (${p.precio})` : ""}`,
+          desc: p.nombre,
+          precio: extraerNumeroPrecio(p.precio)
+        });
+      });
+
+      // 2) Catálogo Google Sheets (si está en modo catálogo)
+      if (t.tipoNegocio === "catalogo") {
+        (t.catalogoSheets || []).forEach(i => {
+          const detalle = [i.nombre, i.modelo, i.variante].filter(Boolean).join(" · ");
+          opcionesCatalogoTicket.push({
+            grupo: "Google Sheets",
+            label: `${detalle}${i.precio !== null ? ` ($${i.precio})` : ""}`,
+            desc: detalle,
+            precio: i.precio ?? ""
+          });
+        });
+      }
+
+      // 3) Historias activas 24h (si está en modo diario)
+      if (t.tipoNegocio === "diario") {
+        const ahora = Date.now();
+        (t.historias || []).filter(h => h.expiraEn > ahora).forEach((h, idx) => {
+          const desc = h.nota || `Artículo de historia #${idx + 1}`;
+          opcionesCatalogoTicket.push({
+            grupo: "Historias de hoy (24h)",
+            label: desc,
+            desc,
+            precio: extraerNumeroPrecio(h.nota)
+          });
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Error cargando catálogo para ticket:", err);
+  }
+
+  if (opcionesCatalogoTicket.length) {
+    box.style.display = "block";
+    select.innerHTML = opcionesCatalogoTicket
+      .map((op, idx) => `<option value="${idx}">[${op.grupo}] ${op.label}</option>`)
+      .join("");
+    alCambiarSelectCatalogo();
+  } else {
+    box.style.display = "none";
+  }
+
   document.getElementById("modal-ticket").style.display = "flex";
+}
+
+function alCambiarSelectCatalogo() {
+  const idx = parseInt(document.getElementById("ticket-select-catalogo").value, 10);
+  const op = opcionesCatalogoTicket[idx];
+  document.getElementById("ticket-cat-precio").value = op && op.precio !== "" ? op.precio : "";
+}
+
+function agregarItemDesdeCatalogo() {
+  const idx = parseInt(document.getElementById("ticket-select-catalogo").value, 10);
+  const op = opcionesCatalogoTicket[idx];
+  const precio = parseFloat(document.getElementById("ticket-cat-precio").value);
+  if (!op || isNaN(precio) || precio < 0) {
+    alert("Escribe un precio válido antes de agregar.");
+    return;
+  }
+  ticketItemsTemp.push({ desc: op.desc, precio });
+  dibujarItemsTicketTemp();
 }
 
 function agregarItemTicketTemp() {
