@@ -1,8 +1,4 @@
 import { initChat, abrirChatConTienda, abrirListaPedidos } from "./chat.js";
-import {
-  collection, doc, getDoc, addDoc, updateDoc, getDocs, query, where, orderBy,
-  onSnapshot, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
 import {
   createUserWithEmailAndPassword,
