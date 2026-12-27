@@ -1126,3 +1126,8 @@ function intentarRestaurarVista() {
     if (t) { vistaRestaurada = true; abrirPerfilTienda(t); }
   }
 }
+
+document.getElementById("menu-btn-repartidor").onclick = () => {
+  cerrarMenu();
+  window.open("https://TU-URL-DE-TIANGUIS-ENVIOS.vercel.app", "_blank");
+};
