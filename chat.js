@@ -1,3 +1,4 @@
+import { abrirModalSolicitarEnvio, marcarEnvioListoRecoger } from "./envios-tianguis.js";
 import { db } from "./firebase-config.js";
 import {
   collection, doc, getDoc, addDoc, updateDoc, getDocs, query, where, orderBy,
@@ -259,20 +260,20 @@ function renderBannerTicket(p, soyVendedor) {
 
   let accionHTML = "";
   if (p.pagado) {
-    accionHTML = `
-      <div class="ticket-pagado-ok">✓ Ticket pagado</div>
-      <button type="button" class="btn-guardar" id="btn-solicitar-envio-chat" style="margin-top:8px; background:var(--cta);">
-        🛵 Solicitar envío a domicilio (Bloque 3)
-      </button>
-    `;
-  } else if (soyVendedor) {
-    accionHTML = `
-      <button type="button" class="btn-guardar" id="btn-marcar-pagado" style="margin-top:10px; background:var(--cta);">
-        ✓ Marcar ticket como pagado
-      </button>
-    `;
-  } else {
-    accionHTML = `<div class="nota-chica" style="margin-top:8px;">Paga directo a la tienda (efectivo/transferencia). Cuando el vendedor confirme tu pago, aquí se activará el envío a domicilio.</div>`;
+    if (p.envioId) {
+      const esPrep = p.envioEstado === "preparando";
+      accionHTML = `
+        <div class="ticket-pagado-ok">🛵 Envío: ${p.envioEstado || "activo"}</div>
+        ${(soyVendedor && esPrep) ? `<button type="button" class="btn-guardar" id="btn-listo-recoger" style="margin-top:8px; background:var(--principal);">📦 Marcar listo para recoger (Avisar repartidores)</button>` : ""}
+      `;
+    } else {
+      accionHTML = `
+        <div class="ticket-pagado-ok">✓ Ticket pagado</div>
+        <button type="button" class="btn-guardar" id="btn-solicitar-envio-chat" style="margin-top:8px; background:var(--cta);">
+          🛵 Solicitar envío a domicilio
+        </button>
+      `;
+    }
   }
 
   banner.innerHTML = `
@@ -297,10 +298,11 @@ function renderBannerTicket(p, soyVendedor) {
     };
   }
 
-  const btnEnvio = document.getElementById("btn-solicitar-envio-chat");
-  if (btnEnvio) {
-    btnEnvio.onclick = () => alert("¡Listo! En el Bloque 3 este botón abrirá el mapa de entrega, calculará los $6.67/km y lanzará el viaje al panel de repartidores.");
-  }
+const btnEnvio = document.getElementById("btn-solicitar-envio-chat");
+  if (btnEnvio) btnEnvio.onclick = () => abrirModalSolicitarEnvio(p);
+
+  const btnListo = document.getElementById("btn-listo-recoger");
+  if (btnListo) btnListo.onclick = () => marcarEnvioListoRecoger(p.envioId, p.id);
 }
 
 async function enviarMensaje(pedidoId, texto, tipo = "texto") {
