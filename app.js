@@ -507,6 +507,23 @@ function cambiarVistaListaMapa(nombre) {
 
 let marcadorUsuarioMapa = null;
 
+function registrarEmojisEnMapa(mapaInstancia) {
+  const emojis = [...new Set(["🏪", ...categorias.map(c => c.emoji).filter(Boolean)])];
+  emojis.forEach(emoji => {
+    if (mapaInstancia.hasImage(emoji)) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    ctx.font = "44px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(emoji, 32, 35);
+    const imgData = ctx.getImageData(0, 0, 64, 64);
+    mapaInstancia.addImage(emoji, { width: 64, height: 64, data: imgData.data }, { pixelRatio: 2 });
+  });
+}
+
 function inicializarMapa() {
   const lngs = ZONA_CAUCEL_COORDS.map(c => c[0]), lats = ZONA_CAUCEL_COORDS.map(c => c[1]);
   mapa = new maplibregl.Map({
