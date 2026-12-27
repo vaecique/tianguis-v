@@ -374,7 +374,11 @@ document.getElementById("form-registro").onsubmit = async (e) => {
   e.preventDefault();
   const errEl = document.getElementById("registro-error"); errEl.style.display = "none";
   const u = document.getElementById("registro-usuario").value.trim(), cel = document.getElementById("registro-celular").value.trim(), pass = document.getElementById("registro-password").value;
-  if (u.length < 3) { errEl.textContent = "Mínimo 3 caracteres en el usuario."; errEl.style.display = "block"; return; }
+  const errU = validarNombreSoloLetras(u, false);
+  if (errU) { errEl.textContent = errU; errEl.style.display = "block"; return; }
+  const errCel = validarTelefonoMX(cel);
+  if (errCel) { errEl.textContent = errCel; errEl.style.display = "block"; return; }
+  if (pass.length < 6) { errEl.textContent = "La contraseña debe tener al menos 6 caracteres."; errEl.style.display = "block"; return; }
   if (pass.length < 6) { errEl.textContent = "La contraseña debe tener al menos 6 caracteres."; errEl.style.display = "block"; return; }
   try {
     const cred = await createUserWithEmailAndPassword(auth, usuarioAEmail(u), pass);
