@@ -5,7 +5,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged, 
+  updatePassword
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
   collection, doc, getDoc, setDoc, updateDoc,
@@ -534,6 +535,9 @@ function inicializarMapa() {
   });
 
   mapa.on("load", () => {
+    registrarEmojisEnMapa(mapa);
+
+    // 1. Polígono de Caucel
     // 1. Polígono de Caucel
     mapa.addSource("zona-caucel", {
       type: "geojson",
@@ -599,9 +603,9 @@ function inicializarMapa() {
       source: "tiendas-src",
       filter: ["!", ["has", "point_count"]],
       layout: {
-        "text-field": ["get", "emoji"],
-        "text-size": 15,
-        "text-allow-overlap": true
+        "icon-image": ["get", "emoji"],
+        "icon-size": 0.65,
+        "icon-allow-overlap": true
       }
     });
 
@@ -1266,5 +1270,5 @@ function intentarRestaurarVista() {
 
 document.getElementById("menu-btn-repartidor").onclick = () => {
   cerrarMenu();
-  window.open("https://TU-URL-DE-TIANGUIS-ENVIOS.vercel.app", "_blank");
+  window.open("https://tianguis-envios.vercel.app/", "_blank");
 };
