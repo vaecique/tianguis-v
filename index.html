@@ -100,6 +100,13 @@
             + Logo
             <input type="file" accept="image/*" id="input-avatar" style="display:none">
           </label>
+
+          <div class="subpanel" style="margin-top:16px; background:#FBF1DC; border-color:var(--acento);">
+          <div style="font-weight:700; font-size:14px;">🛵 Servicio de Envíos Tianguis</div>
+          <div class="nota-chica">Activa tus datos de contacto oficiales para solicitar repartidores en tus ventas.</div>
+          <button type="button" class="btn-secundario" id="btn-ir-activar-envios" style="width:100%; background:#FFF;">Configurar / Activar envíos</button>
+        </div>
+          
         </div>
 
         <div class="vendedor-titulo-seccion">Nombre del emprendimiento *</div>
@@ -286,6 +293,11 @@
         <button type="button" class="btn-guardar" id="btn-guardar-perfil-usuario">Guardar cambios</button>
         <div class="guardado-nota" id="cuenta-guardado-nota"></div>
 
+        <div class="vendedor-titulo-seccion" style="margin-top:22px;">Cambiar contraseña</div>
+        <input type="password" class="campo" id="cuenta-nueva-pass" placeholder="Nueva contraseña (mínimo 6 caracteres)">
+        <button type="button" class="btn-secundario" id="btn-cambiar-pass" style="width:100%;">🔒 Actualizar contraseña</button>
+        <div class="guardado-nota" id="cuenta-pass-nota"></div>
+        
         <button type="button" class="btn-cerrar-sesion" id="btn-cerrar-sesion">Cerrar sesión</button>
       </div>
     </div>
@@ -405,6 +417,48 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL ACTIVAR ENVÍOS (RIGUROSO PARA NEGOCIOS) -->
+  <div id="modal-activar-envios" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja">
+      <h3 style="margin-bottom:6px; font-size:17px;">🛵 Activar envíos para tu negocio</h3>
+      <div class="nota-chica" style="margin-bottom:10px;">Para darte acceso a repartidores necesitamos tus datos oficiales de contacto.</div>
+      <button type="button" id="btn-autocompletar-envios" class="btn-secundario" style="width:100%; margin-top:0; margin-bottom:8px;">✨ Usar datos de mi cuenta y tienda</button>
+      <input type="text" class="campo" id="act-env-nombre" placeholder="Nombre del emprendimiento *">
+      <input type="tel" class="campo" id="act-env-tel" placeholder="Teléfono para llamadas (10 dígitos) *">
+      <input type="tel" class="campo" id="act-env-wa" placeholder="WhatsApp del negocio (10 dígitos) *">
+      <input type="email" class="campo" id="act-env-correo" placeholder="Correo electrónico *">
+      <div id="act-env-error" class="cuenta-error"></div>
+      <div class="modal-recorte-botones" style="margin-top:14px;">
+        <button type="button" id="btn-cerrar-activar-envios" class="btn-secundario">Cancelar</button>
+        <button type="button" id="btn-guardar-activar-envios" class="btn-guardar">Activar envíos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SOLICITAR ENVÍO (DESDE CHAT PAGADO) -->
+  <div id="modal-solicitar-envio" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja">
+      <h3 style="margin-bottom:6px; font-size:17px;">🛵 Solicitar repartidor</h3>
+      <button type="button" id="btn-envio-gps" class="btn-secundario" style="width:100%; margin-top:0; margin-bottom:8px;">📍 Usar mi ubicación actual</button>
+      <div id="mapa-solicitar-envio" class="mapa-picker" style="height:180px;"></div>
+      <div id="env-resumen-tarifa" class="perfil-envio-box" style="margin-top:8px; font-weight:700;"></div>
+
+      <input type="text" class="campo" id="env-dest-nombre" placeholder="Nombre de quien recibe *">
+      <input type="tel" class="campo" id="env-dest-tel" placeholder="Teléfono / WhatsApp (10 dígitos) *">
+      <input type="text" class="campo" id="env-dest-dir" placeholder="Dirección y referencias (ej. Casa blanca portón negro) *">
+      <select class="campo" id="env-quien-paga">
+        <option value="cliente">💵 El cliente paga el envío al recibir</option>
+        <option value="tienda">🏪 La tienda paga el envío al recoger</option>
+      </select>
+
+      <div class="modal-recorte-botones" style="margin-top:14px;">
+        <button type="button" id="btn-cerrar-solicitar-envio" class="btn-secundario">Cancelar</button>
+        <button type="button" id="btn-confirmar-solicitar-envio" class="btn-guardar" style="background:var(--cta);">Confirmar envío</button>
+      </div>
+    </div>
+  </div>
+  
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script type="module" src="app.js"></script>
 </body>
