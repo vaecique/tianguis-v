@@ -505,34 +505,146 @@ function cambiarVistaListaMapa(nombre) {
   if (nombre === "mapa") { if (!mapa) inicializarMapa(); else mapa.resize(); dibujarMarcadoresMapa(); }
 }
 
+let marcadorUsuarioMapa = null;
+
 function inicializarMapa() {
   const lngs = ZONA_CAUCEL_COORDS.map(c => c[0]), lats = ZONA_CAUCEL_COORDS.map(c => c[1]);
   mapa = new maplibregl.Map({
-    container: "mapa-contenedor", style: "https://tiles.openfreemap.org/styles/liberty",
-    bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], fitBoundsOptions: { padding: 30 }
+    container: "mapa-contenedor",
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+    fitBoundsOptions: { padding: 30 }
   });
+
   mapa.on("load", () => {
-    mapa.addSource("zona-caucel", { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ZONA_CAUCEL_COORDS] } } });
+    // 1. Polígono de Caucel
+    mapa.addSource("zona-caucel", {
+      type: "geojson",
+      data: { type: "Feature", geometry: { type: "Polygon", coordinates: [ZONA_CAUCEL_COORDS] } }
+    });
     mapa.addLayer({ id: "zona-relleno", type: "fill", source: "zona-caucel", paint: { "fill-color": "#C1440E", "fill-opacity": 0.06 } });
     mapa.addLayer({ id: "zona-borde", type: "line", source: "zona-caucel", paint: { "line-color": "#C1440E", "line-width": 2, "line-dasharray": [2, 2] } });
+
+    // 2. Fuente de tiendas con Clustering nativo
+    mapa.addSource("tiendas-src", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+      cluster: true,
+      clusterMaxZoom: 15, // A partir de zoom 15 se separan por completo
+      clusterRadius: 48   // Radio en px para agrupar negocios cercanos
+    });
+
+    // Círculo del grupo (cluster)
+    mapa.addLayer({
+      id: "clusters",
+      type: "circle",
+      source: "tiendas-src",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": ["step", ["get", "point_count"], "#C1440E", 10, "#E8A317", 25, "#3D5A34"],
+        "circle-radius": ["step", ["get", "point_count"], 18, 10, 22, 25, 26],
+        "circle-stroke-width": 3,
+        "circle-stroke-color": "#FFFFFF"
+      }
+    });
+
+    // Número dentro del grupo
+    mapa.addLayer({
+      id: "cluster-count",
+      type: "symbol",
+      source: "tiendas-src",
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": "{point_count_abbreviated}",
+        "text-size": 13
+      },
+      paint: { "text-color": "#FFFFFF" }
+    });
+
+    // Fondo circular compacto para negocio individual
+    mapa.addLayer({
+      id: "punto-tienda-bg",
+      type: "circle",
+      source: "tiendas-src",
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": "#FFFFFF",
+        "circle-radius": 14,
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": "#C1440E"
+      }
+    });
+
+    // Ícono (emoji de categoría) encima del círculo
+    mapa.addLayer({
+      id: "punto-tienda-icono",
+      type: "symbol",
+      source: "tiendas-src",
+      filter: ["!", ["has", "point_count"]],
+      layout: {
+        "text-field": ["get", "emoji"],
+        "text-size": 15,
+        "text-allow-overlap": true
+      }
+    });
+
+    // Al tocar un grupo -> hace zoom para separar los negocios
+    mapa.on("click", "clusters", async (e) => {
+      const f = mapa.queryRenderedFeatures(e.point, { layers: ["clusters"] })[0];
+      if (!f) return;
+      const zoom = await mapa.getSource("tiendas-src").getClusterExpansionZoom(f.properties.cluster_id);
+      mapa.easeTo({ center: f.geometry.coordinates, zoom: Math.min(zoom + 1, 17) });
+    });
+
+    // Al tocar un negocio individual -> abre su tarjeta
+    const abrirDesdeMapa = (e) => {
+      const f = e.features?.[0];
+      if (!f) return;
+      const t = obtenerTiendasFiltradas().find(x => x.id === f.properties.id);
+      if (!t) return;
+      if (negocioSeleccionadoEnMapa?.id === t.id) abrirPerfilTienda(t);
+      else { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); }
+    };
+    mapa.on("click", "punto-tienda-bg", abrirDesdeMapa);
+    mapa.on("click", "punto-tienda-icono", abrirDesdeMapa);
+
+    // Cerrar tarjeta si toca el mapa vacío
+    mapa.on("click", (e) => {
+      const hits = mapa.queryRenderedFeatures(e.point, { layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono"] });
+      if (!hits.length) cerrarTarjetaMapa();
+    });
+
     dibujarMarcadoresMapa();
   });
-  mapa.on("click", cerrarTarjetaMapa);
 }
 
 function dibujarMarcadoresMapa() {
-  if (!mapa) return;
-  marcadoresActuales.forEach(m => m.remove()); marcadoresActuales = [];
-  obtenerTiendasFiltradas().forEach(t => {
-    if (!t.coordsActivas) return;
-    const el = document.createElement("div"); el.className = "marcador-tianguis";
-    const m = new maplibregl.Marker({ element: el }).setLngLat([t.coordsActivas.lng, t.coordsActivas.lat]).addTo(mapa);
-    el.onclick = (e) => { e.stopPropagation(); if (negocioSeleccionadoEnMapa?.id === t.id) abrirPerfilTienda(t); else { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); } };
-    marcadoresActuales.push(m);
-  });
+  if (!mapa || !mapa.getSource("tiendas-src")) return;
+
+  const features = obtenerTiendasFiltradas()
+    .filter(t => t.coordsActivas)
+    .map(t => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [t.coordsActivas.lng, t.coordsActivas.lat] },
+      properties: {
+        id: t.id,
+        emoji: emojiDeCategoria(t.categorias?.[0]) || "🏪"
+      }
+    }));
+
+  mapa.getSource("tiendas-src").setData({ type: "FeatureCollection", features });
+
+  // Punto azul de tu ubicación
   if (ubicacionUsuario) {
-    const elU = document.createElement("div"); elU.className = "marcador-usuario";
-    marcadoresActuales.push(new maplibregl.Marker({ element: elU }).setLngLat([ubicacionUsuario.lng, ubicacionUsuario.lat]).addTo(mapa));
+    if (!marcadorUsuarioMapa) {
+      const elU = document.createElement("div");
+      elU.className = "marcador-usuario";
+      marcadorUsuarioMapa = new maplibregl.Marker({ element: elU })
+        .setLngLat([ubicacionUsuario.lng, ubicacionUsuario.lat])
+        .addTo(mapa);
+    } else {
+      marcadorUsuarioMapa.setLngLat([ubicacionUsuario.lng, ubicacionUsuario.lat]);
+    }
   }
 }
 
