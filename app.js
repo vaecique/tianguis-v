@@ -1,3 +1,4 @@
+import { validarNombreSoloLetras, validarTelefonoMX, contieneOfensa, aplicarFiltrosEnVivo } from "./validaciones.js";
 import { initEnviosTianguis, abrirModalActivarEnvios } from "./envios-tianguis.js";
 import { initChat, abrirChatConTienda, abrirListaPedidos } from "./chat.js";
 import { auth, db } from "./firebase-config.js";
