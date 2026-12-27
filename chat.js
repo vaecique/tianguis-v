@@ -262,16 +262,13 @@ function renderBannerTicket(p, soyVendedor) {
   if (p.pagado) {
     if (p.envioId) {
       const esPrep = p.envioEstado === "preparando";
+      const pinHTML = (!soyVendedor && p.envioPin)
+        ? `<div class="perfil-envio-box" style="margin-top:8px; text-align:center;">🔑 Tu PIN de entrega: <strong style="font-size:18px; letter-spacing:3px; color:var(--principal);">${p.envioPin}</strong><div class="nota-chica">Dáselo al repartidor solo al recibir tu pedido.</div></div>`
+        : "";
       accionHTML = `
         <div class="ticket-pagado-ok">🛵 Envío: ${p.envioEstado || "activo"}</div>
+        ${pinHTML}
         ${(soyVendedor && esPrep) ? `<button type="button" class="btn-guardar" id="btn-listo-recoger" style="margin-top:8px; background:var(--principal);">📦 Marcar listo para recoger (Avisar repartidores)</button>` : ""}
-      `;
-    } else {
-      accionHTML = `
-        <div class="ticket-pagado-ok">✓ Ticket pagado</div>
-        <button type="button" class="btn-guardar" id="btn-solicitar-envio-chat" style="margin-top:8px; background:var(--cta);">
-          🛵 Solicitar envío a domicilio
-        </button>
       `;
     }
   }
