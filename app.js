@@ -1067,10 +1067,18 @@ document.getElementById("btn-vista-lista").onclick = () => cambiarVistaListaMapa
 document.getElementById("btn-vista-mapa").onclick = () => cambiarVistaListaMapa("mapa");
 
 const inputBusqueda = document.getElementById("buscador-input");
+inputBusqueda.value = "";
 document.getElementById("btn-buscar").onclick = () => {
   const abierto = inputBusqueda.classList.toggle("abierto");
-  if (abierto) inputBusqueda.focus();
-  else { inputBusqueda.value = ""; textoBusqueda = ""; dibujarTiendas(); }
+  if (abierto) {
+    inputBusqueda.removeAttribute("readonly");
+    inputBusqueda.focus();
+  } else {
+    inputBusqueda.setAttribute("readonly", true);
+    inputBusqueda.value = "";
+    textoBusqueda = "";
+    dibujarTiendas();
+  }
 };
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
