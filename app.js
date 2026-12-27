@@ -1,3 +1,4 @@
+import { initEnviosTianguis, abrirModalActivarEnvios } from "./envios-tianguis.js";
 import { initChat, abrirChatConTienda, abrirListaPedidos } from "./chat.js";
 import { auth, db } from "./firebase-config.js";
 import {
@@ -1083,6 +1084,24 @@ initChat({
 document.getElementById("menu-btn-pedidos").onclick = () => {
   cerrarMenu();
   abrirListaPedidos();
+};
+
+initEnviosTianguis({ getUsuario: () => usuarioActual, getPerfil: () => perfilUsuario });
+document.getElementById("btn-ir-activar-envios").onclick = abrirModalActivarEnvios;
+
+document.getElementById("btn-cambiar-pass").onclick = async () => {
+  const nueva = document.getElementById("cuenta-nueva-pass").value;
+  const nota = document.getElementById("cuenta-pass-nota");
+  if (nueva.length < 6) { alert("La nueva contraseña debe tener mínimo 6 caracteres."); return; }
+  try {
+    await updatePassword(usuarioActual, nueva);
+    document.getElementById("cuenta-nueva-pass").value = "";
+    nota.textContent = "✓ Contraseña actualizada correctamente";
+    nota.style.display = "block";
+    setTimeout(() => nota.style.display = "none", 3000);
+  } catch {
+    alert("Por seguridad, cierra sesión, vuelve a entrar e intenta cambiarla de nuevo.");
+  }
 };
 
 // Restaurar pantalla exacta tras recarga accidental
