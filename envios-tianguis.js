@@ -182,7 +182,8 @@ async function crearSolicitudEnvio() {
 
   const km = calcularKm(tienda.lat || 21.00728, tienda.lng || -89.70592, coordsEntrega.lat, coordsEntrega.lng);
   const costo = calcularCosto(km);
-
+  const pinEntrega = String(Math.floor(1000 + Math.random() * 9000));
+  
   const envioRef = await addDoc(collection(db, "envios"), {
     origenApp: "tianguis",
     pedidoId: pedido.id,
