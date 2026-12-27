@@ -1076,6 +1076,20 @@ document.getElementById("btn-guardar-tienda").onclick = async () => {
     nota.textContent = "Completa el nombre del negocio y tu WhatsApp."; nota.style.display = "block";
     return;
   }
+  const desc = document.getElementById("input-descripcion").value.trim();
+  if (contieneOfensa(nombre) || contieneOfensa(desc)) {
+    cambiarTabVendedor("datos");
+    nota.textContent = "El nombre o descripción contiene palabras no permitidas.";
+    nota.style.display = "block";
+    return;
+  }
+  const errWa = validarTelefonoMX(whatsapp);
+  if (errWa) {
+    cambiarTabVendedor("datos");
+    nota.textContent = errWa;
+    nota.style.display = "block";
+    return;
+  }
 
   const cats = [selCat1.value], subs = [selSub1.value];
   if (selCat2.value) { cats.push(selCat2.value); subs.push(selSub2.value); }
@@ -1277,3 +1291,8 @@ document.getElementById("menu-btn-repartidor").onclick = () => {
   cerrarMenu();
   window.open("https://tianguis-envios.vercel.app/", "_blank");
 };
+
+aplicarFiltrosEnVivo({
+  soloLetrasIds: ["registro-usuario"],
+  soloNumerosIds: ["registro-celular", "cuenta-input-celular", "input-whatsapp", "act-env-tel", "act-env-wa", "env-dest-tel"]
+});
