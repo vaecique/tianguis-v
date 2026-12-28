@@ -443,3 +443,56 @@ textarea.campo { resize: vertical; min-height: 76px; }
   padding: 0 18px; border-radius: 12px; border: none;
   background: var(--principal); color: #FFF; font-weight: 600; cursor: pointer; font-family: inherit;
 }
+
+.tarjeta-desc {
+  font-size: 13px;
+  color: var(--texto-tenue);
+  line-height: 1.4;
+  margin-top: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tarjeta-acciones-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn-tarjeta-entrar {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: none;
+  background: var(--principal);
+  color: #FFF;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-burbuja-icono {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.btn-burbuja-maps {
+  background: var(--fondo);
+  border: 1.5px solid var(--principal);
+  color: var(--principal);
+}
+
+.btn-burbuja-wa {
+  background: #25D366;
+  color: #FFF;
+}
