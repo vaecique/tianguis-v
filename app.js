@@ -449,14 +449,22 @@ function dibujarSubcategorias() {
   });
 }
 
+function obtenerPuntoCotizacion() {
+  const dir = perfilUsuario?.direccionEntrega;
+  if (dir?.lat && dir?.lng) return { lat: dir.lat, lng: dir.lng };
+  return ubicacionUsuario;
+}
+
 function obtenerTiendasFiltradas() {
   const favs = new Set(perfilUsuario?.favoritos || []), q = textoBusqueda.trim().toLowerCase();
+  const origenCot = obtenerPuntoCotizacion();
   return tiendas
     .map(t => {
       const coords = obtenerCoordsActivasTienda(t);
-      const km = (ubicacionUsuario && coords) ? calcularDistanciaKm(ubicacionUsuario.lat, ubicacionUsuario.lng, coords.lat, coords.lng) : null;
+      const km = (origenCot && coords) ? calcularDistanciaKm(origenCot.lat, origenCot.lng, coords.lat, coords.lng) : null;
       return { ...t, coordsActivas: coords, distanciaKm: km, costoEnvio: calcularTarifaEnvio(km), esFavorito: favs.has(t.id) };
-    })
+    }
+         
     .filter(t => !soloFavoritos || t.esFavorito)
     .filter(t => categoriaActiva === "Todas" || (t.categorias || []).includes(categoriaActiva))
     .filter(t => subcategoriaActiva === "Todas" || (t.subcategorias || []).includes(subcategoriaActiva))
