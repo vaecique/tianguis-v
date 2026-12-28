@@ -1209,9 +1209,8 @@ document.getElementById("menu-btn-favoritos").onclick = () => {
 };
 document.getElementById("menu-btn-ayuda").onclick = () => {
   cerrarMenu();
-  alert("Tarifa de envío Tianguis:\n$6.67 MXN por kilómetro (mínimo $19 MXN).\nEl envío se paga directo al repartidor o incluido por la tienda.");
+  alert("Tarifa de envío Tianguis:\nBase $16 MXN, luego $7 MXN por kilómetro (+$1).\nBici: hasta 4 km · Moto: hasta 40 km.");
 };
-
 document.getElementById("btn-volver-perfil").onclick = () => mostrarVista("principal");
 document.getElementById("btn-volver-vendedor").onclick = () => mostrarVista("principal");
 document.getElementById("btn-volver-cuenta").onclick = () => mostrarVista("principal");
