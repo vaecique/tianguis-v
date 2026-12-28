@@ -42,18 +42,24 @@
       <div class="subtitulo">Consumo local en Mérida · Piloto en Caucel</div>
     </header>
 
-    <div class="buscador">
-      <button class="burbuja-buscar" id="btn-buscar" aria-label="Buscar producto o tienda">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="7"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+   <div class="barra-controles" id="barra-controles">
+    <div class="toggle-vista" id="toggle-vista">
+      <button type="button" id="btn-vista-lista" class="activo">📋 Lista</button>
+      <button type="button" id="btn-vista-mapa">🗺️ Mapa</button>
+    </div>
+    <div class="buscador-inline" id="buscador-inline">
+      <button type="button" class="burbuja-buscar" id="btn-buscar" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
       </button>
-     <input type="search" id="buscador-input" name="buscar_tianguis_no_autofill" autocomplete="off" readonly class="buscador-input" placeholder="Busca tienda o producto (ej. aguacate, fundas, tacos)...">
+      <input type="search" id="buscador-input" class="buscador-input" placeholder="Buscar tienda, producto o antojo..." readonly>
+      <button type="button" class="btn-cerrar-busqueda" id="btn-cerrar-busqueda" aria-label="Cerrar búsqueda">✕</button>
     </div>
+  </div>
 
-    <div class="categorias" id="categorias"></div>
-    <div class="subcategorias" id="subcategorias"></div>
+  <div class="categorias" id="categorias"></div>
+  <div class="subcategorias" id="subcategorias"></div>
 
     <div class="toggle-vista">
       <button id="btn-vista-lista" class="activo">📋 Lista</button>
