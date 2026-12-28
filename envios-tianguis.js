@@ -19,7 +19,7 @@ function calcularKm(lat1, lng1, lat2, lng2) {
 }
 
 function calcularCosto(km) {
-  return Math.max(19, Math.round(km * 6.666));
+  return Math.max(16, Math.round(km * 7 +1 ));
 }
 
 export function initEnviosTianguis({ getUsuario, getPerfil }) {
