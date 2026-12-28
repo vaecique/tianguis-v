@@ -463,7 +463,7 @@ function obtenerTiendasFiltradas() {
       const coords = obtenerCoordsActivasTienda(t);
       const km = (origenCot && coords) ? calcularDistanciaKm(origenCot.lat, origenCot.lng, coords.lat, coords.lng) : null;
       return { ...t, coordsActivas: coords, distanciaKm: km, costoEnvio: calcularTarifaEnvio(km), esFavorito: favs.has(t.id) };
-    }
+    })
          
     .filter(t => !soloFavoritos || t.esFavorito)
     .filter(t => categoriaActiva === "Todas" || (t.categorias || []).includes(categoriaActiva))
