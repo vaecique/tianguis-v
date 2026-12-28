@@ -598,9 +598,26 @@ function inicializarMapa() {
       properties: { id: tf.id, nombre: tf.nombre, activoHoy: tf.dias.includes(diaHoy) }
     }));
 
+    // Centro de cada polígono para mostrar el ícono 🎪 y el nombre desde lejos
+    const tianguisCentros = TIANGUIS_FISICOS.map(tf => {
+      const pts = tf.coords.slice(0, -1);
+      const lng = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [lng, lat] },
+        properties: { id: tf.id, nombre: tf.nombre, activoHoy: tf.dias.includes(diaHoy) }
+      };
+    });
+
     mapa.addSource("tianguis-fisicos-src", {
       type: "geojson",
       data: { type: "FeatureCollection", features: tianguisFeatures }
+    });
+
+    mapa.addSource("tianguis-centros-src", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: tianguisCentros }
     });
 
     mapa.addLayer({
@@ -609,7 +626,7 @@ function inicializarMapa() {
       source: "tianguis-fisicos-src",
       paint: {
         "fill-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
-        "fill-opacity": ["case", ["get", "activoHoy"], 0.30, 0.13]
+        "fill-opacity": ["case", ["get", "activoHoy"], 0.35, 0.22]
       }
     });
 
@@ -619,18 +636,54 @@ function inicializarMapa() {
       source: "tianguis-fisicos-src",
       paint: {
         "line-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
-        "line-width": ["case", ["get", "activoHoy"], 2.5, 1.5]
+        "line-width": ["case", ["get", "activoHoy"], 2.5, 2]
       }
     });
 
-    mapa.on("click", "tianguis-fisicos-fill", (e) => {
+    mapa.addLayer({
+      id: "tianguis-centro-bg",
+      type: "circle",
+      source: "tianguis-centros-src",
+      paint: {
+        "circle-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
+        "circle-radius": 13,
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": "#FFFFFF"
+      }
+    });
+
+    mapa.addLayer({
+      id: "tianguis-centro-icono",
+      type: "symbol",
+      source: "tianguis-centros-src",
+      layout: {
+        "icon-image": "🎪",
+        "icon-size": 0.58,
+        "icon-allow-overlap": true,
+        "text-field": ["get", "nombre"],
+        "text-size": 11,
+        "text-offset": [0, 1.7],
+        "text-anchor": "top"
+      },
+      paint: {
+        "text-color": ["case", ["get", "activoHoy"], "#2B4224", "#9A3409"],
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1.8
+      }
+    });
+
+    const abrirTianguisDesdeMapa = (e) => {
       const hitsTienda = mapa.queryRenderedFeatures(e.point, { layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono"] });
       if (hitsTienda.length) return;
       const f = e.features?.[0];
       if (!f) return;
       const tf = TIANGUIS_FISICOS.find(x => x.id === f.properties.id);
       if (tf) mostrarTarjetaTianguis(tf);
-    });
+    };
+
+    mapa.on("click", "tianguis-fisicos-fill", abrirTianguisDesdeMapa);
+    mapa.on("click", "tianguis-centro-bg", abrirTianguisDesdeMapa);
+    mapa.on("click", "tianguis-centro-icono", abrirTianguisDesdeMapa);
     
     // 2. Fuente de tiendas con Clustering nativo
     mapa.addSource("tiendas-src", {
@@ -719,7 +772,10 @@ function inicializarMapa() {
     // Cerrar tarjeta si toca el mapa vacío
     mapa.on("click", (e) => {
       const hits = mapa.queryRenderedFeatures(e.point, {
-        layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono", "tianguis-fisicos-fill"]
+        layers: [
+          "clusters", "punto-tienda-bg", "punto-tienda-icono",
+          "tianguis-fisicos-fill", "tianguis-centro-bg", "tianguis-centro-icono"
+        ]
       });
       if (!hits.length) cerrarTarjetaMapa();
     });
