@@ -42,6 +42,30 @@ const ZONA_CAUCEL_COORDS = [
   [-89.7382803,20.9880941]
 ];
 
+const TIANGUIS_FISICOS = [
+  {
+    id: "caucel-discapacitados",
+    nombre: "Tianguis de Ciudad Caucel",
+    lugar: "Parque de los Discapacitados (Herradura)",
+    dias: [4, 6, 0], // 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
+    diasTexto: "Jueves, Sábado y Domingo",
+    horario: "17:00 – 22:00 (Dom. también mañana)",
+    coords: [
+      [-89.7176437, 21.005574],
+      [-89.7162849, 21.0050263],
+      [-89.7163652, 21.0045957],
+      [-89.7167626, 21.0046861],
+      [-89.7178228, 21.0051819],
+      [-89.7176437, 21.005574]
+    ]
+  }
+];
+
+function fechaHoyISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const categorias = [
   { nombre: "Todas", emoji: "" },
   { nombre: "Comida y Bebida", emoji: "🌮" },
@@ -506,7 +530,7 @@ function dibujarTiendas() {
     </div>
   </div>
 `;
-      card.onclick = () => abrirPerfilTienda(t);
+      card.onclick = () => { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); };
       cont.appendChild(card);
     });
   }
@@ -566,6 +590,48 @@ function inicializarMapa() {
     mapa.addLayer({ id: "zona-relleno", type: "fill", source: "zona-caucel", paint: { "fill-color": "#C1440E", "fill-opacity": 0.06 } });
     mapa.addLayer({ id: "zona-borde", type: "line", source: "zona-caucel", paint: { "line-color": "#C1440E", "line-width": 2, "line-dasharray": [2, 2] } });
 
+    // 1.5 Polígonos de Tianguis físicos (siempre visibles, cambian de color si abren hoy)
+    const diaHoy = new Date().getDay();
+    const tianguisFeatures = TIANGUIS_FISICOS.map(tf => ({
+      type: "Feature",
+      geometry: { type: "Polygon", coordinates: [tf.coords] },
+      properties: { id: tf.id, nombre: tf.nombre, activoHoy: tf.dias.includes(diaHoy) }
+    }));
+
+    mapa.addSource("tianguis-fisicos-src", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: tianguisFeatures }
+    });
+
+    mapa.addLayer({
+      id: "tianguis-fisicos-fill",
+      type: "fill",
+      source: "tianguis-fisicos-src",
+      paint: {
+        "fill-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
+        "fill-opacity": ["case", ["get", "activoHoy"], 0.30, 0.13]
+      }
+    });
+
+    mapa.addLayer({
+      id: "tianguis-fisicos-borde",
+      type: "line",
+      source: "tianguis-fisicos-src",
+      paint: {
+        "line-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
+        "line-width": ["case", ["get", "activoHoy"], 2.5, 1.5]
+      }
+    });
+
+    mapa.on("click", "tianguis-fisicos-fill", (e) => {
+      const hitsTienda = mapa.queryRenderedFeatures(e.point, { layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono"] });
+      if (hitsTienda.length) return;
+      const f = e.features?.[0];
+      if (!f) return;
+      const tf = TIANGUIS_FISICOS.find(x => x.id === f.properties.id);
+      if (tf) mostrarTarjetaTianguis(tf);
+    });
+    
     // 2. Fuente de tiendas con Clustering nativo
     mapa.addSource("tiendas-src", {
       type: "geojson",
@@ -638,20 +704,23 @@ function inicializarMapa() {
     });
 
     // Al tocar un negocio individual -> abre su tarjeta
+    // Al tocar un negocio individual -> abre su tarjeta
     const abrirDesdeMapa = (e) => {
       const f = e.features?.[0];
       if (!f) return;
       const t = obtenerTiendasFiltradas().find(x => x.id === f.properties.id);
       if (!t) return;
-      if (negocioSeleccionadoEnMapa?.id === t.id) abrirPerfilTienda(t);
-      else { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); }
+      negocioSeleccionadoEnMapa = t;
+      mostrarTarjetaMapa(t);
     };
     mapa.on("click", "punto-tienda-bg", abrirDesdeMapa);
     mapa.on("click", "punto-tienda-icono", abrirDesdeMapa);
 
     // Cerrar tarjeta si toca el mapa vacío
     mapa.on("click", (e) => {
-      const hits = mapa.queryRenderedFeatures(e.point, { layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono"] });
+      const hits = mapa.queryRenderedFeatures(e.point, {
+        layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono", "tianguis-fisicos-fill"]
+      });
       if (!hits.length) cerrarTarjetaMapa();
     });
 
@@ -692,24 +761,104 @@ function dibujarMarcadoresMapa() {
 function mostrarTarjetaMapa(t) {
   const tarjeta = document.getElementById("tarjeta-mapa");
   const msg = encodeURIComponent(`Hola ${t.nombre}, te vi en Tianguis.`);
-  const urlMaps = t.coordsActivas ? `https://www.google.com/maps/dir/?api=1&destination=${t.coordsActivas.lat},${t.coordsActivas.lng}` : "#";
+  const urlMaps = t.coordsActivas
+    ? `https://www.google.com/maps/dir/?api=1&destination=${t.coordsActivas.lat},${t.coordsActivas.lng}`
+    : "#";
+
+  const svgMaps = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-6.5-7-12a7 7 0 1 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`;
+  const svgWa = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.96.56 3.79 1.54 5.33L2 22l4.82-1.51A9.96 9.96 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2zm5.82 14.12c-.24.68-1.42 1.3-1.96 1.38-.5.07-1.15.1-1.85-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.47.27-.3.6-.37.8-.37h.58c.18 0 .43-.07.67.51.25.6.84 2.06.92 2.21.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.31.4-.45.53-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.17 1.41z"/></svg>`;
+
   tarjeta.innerHTML = `
-    <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn">✕</button>
-    <div class="tienda-nombre">${t.nombre}</div>
+    <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn" aria-label="Cerrar">✕</button>
+    <div class="tienda-nombre" style="padding-right:32px;">${t.nombre}</div>
     <div class="tienda-categoria">${textoCategorias(t)}</div>
-   <div class="perfil-distancia" style="margin-top:4px;">${textoDistancia(t.distanciaKm)} ${t.costoEnvio ? `· ${textoEnvioCorto(t.costoEnvio)}` : ""}</div>
-    <div class="tarjeta-mapa-botones">
-      <a class="btn-tarjeta-whatsapp" href="https://wa.me/52${t.whatsapp}?text=${msg}" target="_blank">WhatsApp</a>
-      <a class="btn-tarjeta-ir" href="${urlMaps}" target="_blank">Cómo llegar</a>
+    <div class="perfil-distancia" style="margin-top:4px;">${textoDistancia(t.distanciaKm)} ${t.costoEnvio ? `· ${textoEnvioCorto(t.costoEnvio)}` : ""}</div>
+    ${t.descripcion ? `<div class="tarjeta-desc">${t.descripcion}</div>` : ""}
+    <div class="tarjeta-acciones-fila">
+      <button type="button" class="btn-tarjeta-entrar" id="tarjeta-vermas">Entrar a la tienda →</button>
+      <a class="btn-burbuja-icono btn-burbuja-maps" href="${urlMaps}" target="_blank" title="Abrir en Google Maps" aria-label="Google Maps">${svgMaps}</a>
+      <a class="btn-burbuja-icono btn-burbuja-wa" href="https://wa.me/52${t.whatsapp}?text=${msg}" target="_blank" title="WhatsApp" aria-label="WhatsApp">${svgWa}</a>
     </div>
-    <div class="tarjeta-mapa-vermas" id="tarjeta-vermas">Entrar a la tienda →</div>
   `;
+
   document.getElementById("tarjeta-cerrar-btn").onclick = cerrarTarjetaMapa;
-  document.getElementById("tarjeta-vermas").onclick = () => abrirPerfilTienda(t);
+  document.getElementById("tarjeta-vermas").onclick = () => {
+    cerrarTarjetaMapa();
+    abrirPerfilTienda(t);
+  };
   tarjeta.classList.add("visible");
 }
 
-function cerrarTarjetaMapa() { document.getElementById("tarjeta-mapa").classList.remove("visible"); negocioSeleccionadoEnMapa = null; }
+function cerrarTarjetaMapa() {
+  document.getElementById("tarjeta-mapa").classList.remove("visible");
+  negocioSeleccionadoEnMapa = null;
+}
+
+function mostrarTarjetaTianguis(tf) {
+  const tarjeta = document.getElementById("tarjeta-mapa");
+  const hoyISO = fechaHoyISO();
+  const activoHoy = tf.dias.includes(new Date().getDay());
+
+  const presentes = obtenerTiendasFiltradas().filter(
+    t => t.asistenciaTianguis?.tianguisId === tf.id && t.asistenciaTianguis?.fecha === hoyISO
+  );
+
+  const esVendedor = !!perfilUsuario?.roles?.vendedor;
+  const miTienda = usuarioActual ? tiendas.find(t => t.id === usuarioActual.uid) : null;
+  const yaEstoyAqui = miTienda?.asistenciaTianguis?.tianguisId === tf.id && miTienda?.asistenciaTianguis?.fecha === hoyISO;
+
+  const listaHTML = presentes.length
+    ? presentes.map(t => `
+        <button type="button" class="btn-secundario item-asistente-tianguis" data-id="${t.id}"
+          style="width:100%; text-align:left; margin-top:6px; display:flex; justify-content:space-between; align-items:center;">
+          <span><strong>${t.nombre}</strong></span>
+          <span style="font-size:12px;">Ver tienda →</span>
+        </button>
+      `).join("")
+    : `<div class="nota-chica" style="margin-top:8px;">Aún ningún negocio ha marcado asistencia hoy aquí.</div>`;
+
+  const btnAsistenciaHTML = esVendedor ? `
+    <button type="button" id="btn-toggle-asistencia-tf" class="btn-tarjeta-entrar"
+      style="width:100%; margin-top:12px; background:${yaEstoyAqui ? "#8A7560" : "var(--cta)"};">
+      ${yaEstoyAqui ? "✕ Quitar mi asistencia de hoy" : "📍 Marcar que estoy en este tianguis hoy"}
+    </button>
+  ` : "";
+
+  tarjeta.innerHTML = `
+    <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn" aria-label="Cerrar">✕</button>
+    <div style="display:flex; align-items:center; gap:8px; padding-right:32px; flex-wrap:wrap;">
+      <div class="tienda-nombre">🎪 ${tf.nombre}</div>
+      <span class="badge-estado ${activoHoy ? "badge-disponible" : "badge-temporada"}">
+        ${activoHoy ? "🟢 Abierto hoy" : "⚪ Hoy no se instala"}
+      </span>
+    </div>
+    <div class="tienda-categoria" style="margin-top:4px;">📍 ${tf.lugar}</div>
+    <div class="nota-chica" style="margin-top:4px;">🗓️ ${tf.diasTexto} · ⏰ ${tf.horario}</div>
+    <div style="font-weight:700; font-size:13px; margin-top:10px;">Negocios aquí hoy (${presentes.length}):</div>
+    <div style="max-height:150px; overflow-y:auto;">${listaHTML}</div>
+    ${btnAsistenciaHTML}
+  `;
+
+  document.getElementById("tarjeta-cerrar-btn").onclick = cerrarTarjetaMapa;
+
+  tarjeta.querySelectorAll(".item-asistente-tianguis").forEach(btn => {
+    btn.onclick = () => {
+      const t = presentes.find(x => x.id === btn.dataset.id);
+      if (t) { cerrarTarjetaMapa(); abrirPerfilTienda(t); }
+    };
+  });
+
+  const btnAsist = document.getElementById("btn-toggle-asistencia-tf");
+  if (btnAsist && usuarioActual) {
+    btnAsist.onclick = async () => {
+      const nuevaAsistencia = yaEstoyAqui ? null : { tianguisId: tf.id, tianguisNombre: tf.nombre, fecha: hoyISO };
+      await updateDoc(doc(db, "tiendas", usuarioActual.uid), { asistenciaTianguis: nuevaAsistencia });
+      setTimeout(() => mostrarTarjetaTianguis(tf), 250);
+    };
+  }
+
+  tarjeta.classList.add("visible");
+}
 
 // ============================================
 // PERFIL PÚBLICO DE TIENDA (CUADRÍCULA MARKETPLACE + DETALLE ORIGINAL)
