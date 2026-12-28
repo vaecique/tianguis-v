@@ -779,9 +779,9 @@ function abrirPerfilTienda(t) {
   ` : "";
 
 const envioPerfilHTML = t.costoEnvio === "cotizar"
-  ? `<div class="perfil-envio-box">🛵 <strong>Envío (+20 km):</strong> Cotiza directamente con la tienda.</div>`
+  ? `<div class="perfil-envio-box">🛵 <strong>Envío (+40 km):</strong> Cotiza directamente con la tienda.</div>`
   : t.costoEnvio
-    ? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${t.costoEnvio} MXN</strong> ($6.67/km, mín. $19)</div>`
+    ? `<div class="perfil-envio-box">🛵 <strong>Envío estimado: $${t.costoEnvio} MXN</strong> (base $16, $7/km)</div>`
     : "";
   
   cuerpo.innerHTML = `
