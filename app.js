@@ -658,12 +658,16 @@ function inicializarMapa() {
       source: "tianguis-centros-src",
       layout: {
         "icon-image": "🎪",
-        "icon-size": 0.58,
+        "icon-size": 0.65,
         "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
         "text-field": ["get", "nombre"],
+        "text-font": ["Noto Sans Regular"],
         "text-size": 11,
         "text-offset": [0, 1.7],
-        "text-anchor": "top"
+        "text-anchor": "top",
+        "text-optional": true,
+        "text-allow-overlap": true
       },
       paint: {
         "text-color": ["case", ["get", "activoHoy"], "#2B4224", "#9A3409"],
