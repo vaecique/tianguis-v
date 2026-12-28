@@ -111,8 +111,8 @@ function calcularDistanciaKm(lat1, lng1, lat2, lng2) {
 
 function calcularTarifaEnvio(km) {
   if (km === null || km === undefined) return null;
-  if (km > 20) return "cotizar";
-  return Math.max(19, Math.round(km * 6.666));
+  if (km > 40) return "cotizar";
+  return Math.max(16, Math.round(km * 7 + 1));
 }
 
 function textoEnvioCorto(costo) {
