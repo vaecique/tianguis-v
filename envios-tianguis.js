@@ -127,11 +127,14 @@ export async function abrirModalSolicitarEnvio(pedido) {
   }
 
   contextoEnvio = { pedido, tienda };
-  coordsEntrega = { lat: tienda.lat || 21.00728, lng: tienda.lng || -89.70592 };
+  const dirGuardada = user.uid === pedido.compradorUid ? perfil?.direccionEntrega : null;
+  coordsEntrega = dirGuardada?.lat
+    ? { lat: dirGuardada.lat, lng: dirGuardada.lng }
+    : { lat: tienda.lat || 21.00728, lng: tienda.lng || -89.70592 };
 
   document.getElementById("env-dest-nombre").value = pedido.compradorNombre || "";
   document.getElementById("env-dest-tel").value = user.uid === pedido.compradorUid ? (perfil?.celular || "") : "";
-  document.getElementById("env-dest-dir").value = "";
+  document.getElementById("env-dest-dir").value = dirGuardada?.referencia || "";
   document.getElementById("modal-solicitar-envio").style.display = "flex";
 
   setTimeout(() => {
