@@ -183,6 +183,31 @@ async function crearSolicitudEnvio() {
   const km = calcularKm(tienda.lat || 21.00728, tienda.lng || -89.70592, coordsEntrega.lat, coordsEntrega.lng);
   const costo = calcularCosto(km);
   const pinEntrega = String(Math.floor(1000 + Math.random() * 9000));
+
+  // Verificar si el usuario está lejos de la dirección de entrega elegida (> 300 m)
+const gpsActual = await new Promise((resolve) => {
+  if (!navigator.geolocation) return resolve(null);
+  navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    () => resolve(null),
+    { timeout: 4000 }
+  );
+});
+
+if (gpsActual && destinoCoords?.lat) {
+  const rad = d => d * Math.PI / 180;
+  const dLat = rad(destinoCoords.lat - gpsActual.lat);
+  const dLng = rad(destinoCoords.lng - gpsActual.lng);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(gpsActual.lat)) * Math.cos(rad(destinoCoords.lat)) * Math.sin(dLng / 2) ** 2;
+  const distKm = 6371 * 2 * Math.asin(Math.sqrt(a));
+
+  if (distKm > 0.3) {
+    const ok = confirm(
+      `No te encuentras en tu dirección de entrega (estás a ${distKm.toFixed(1)} km).\n\n¿Hay alguien ahí que pueda recibir el pedido por ti?`
+    );
+    if (!ok) return;
+  }
+}
   
   const envioRef = await addDoc(collection(db, "envios"), {
     origenApp: "tianguis",
