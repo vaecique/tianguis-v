@@ -1491,18 +1491,27 @@ document.getElementById("btn-vista-mapa").onclick = () => cambiarVistaListaMapa(
 
 const inputBusqueda = document.getElementById("buscador-input");
 inputBusqueda.value = "";
-document.getElementById("btn-buscar").onclick = () => {
-  const abierto = inputBusqueda.classList.toggle("abierto");
-  if (abierto) {
-    inputBusqueda.removeAttribute("readonly");
-    inputBusqueda.focus();
-  } else {
-    inputBusqueda.setAttribute("readonly", true);
-    inputBusqueda.value = "";
-    textoBusqueda = "";
-    dibujarTiendas();
-  }
+
+const abrirBusqueda = () => {
+  document.body.classList.add("modo-busqueda");
+  inputBusqueda.removeAttribute("readonly");
+  inputBusqueda.focus();
 };
+
+const cerrarBusqueda = () => {
+  document.body.classList.remove("modo-busqueda");
+  inputBusqueda.setAttribute("readonly", true);
+  inputBusqueda.value = "";
+  textoBusqueda = "";
+  dibujarTiendas();
+};
+
+document.getElementById("btn-buscar").onclick = () => {
+  if (document.body.classList.contains("modo-busqueda")) inputBusqueda.focus();
+  else abrirBusqueda();
+};
+document.getElementById("btn-cerrar-busqueda").onclick = cerrarBusqueda;
+inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
 dibujarCategorias();
