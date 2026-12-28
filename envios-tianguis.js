@@ -184,34 +184,34 @@ async function crearSolicitudEnvio() {
   }
 
   const km = calcularKm(tienda.lat || 21.00728, tienda.lng || -89.70592, coordsEntrega.lat, coordsEntrega.lng);
+  if (km > 40) {
+    alert("La dirección supera el límite máximo de 40 km para envíos en Tianguis. Cotiza directo con la tienda.");
+    return;
+  }
+
+  // Verificar si el usuario está lejos de la dirección de entrega elegida (> 300 m)
+  const gpsActual = await new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { timeout: 4000 }
+    );
+  });
+
+  if (gpsActual && coordsEntrega?.lat) {
+    const distKm = calcularKm(gpsActual.lat, gpsActual.lng, coordsEntrega.lat, coordsEntrega.lng);
+    if (distKm > 0.3) {
+      const ok = confirm(
+        `No te encuentras en tu dirección de entrega (estás a ${distKm.toFixed(1)} km).\n\n¿Hay alguien ahí que pueda recibir el pedido por ti?`
+      );
+      if (!ok) return;
+    }
+  }
+
   const costo = calcularCosto(km);
   const pinEntrega = String(Math.floor(1000 + Math.random() * 9000));
 
-  // Verificar si el usuario está lejos de la dirección de entrega elegida (> 300 m)
-const gpsActual = await new Promise((resolve) => {
-  if (!navigator.geolocation) return resolve(null);
-  navigator.geolocation.getCurrentPosition(
-    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-    () => resolve(null),
-    { timeout: 4000 }
-  );
-});
-
-if (gpsActual && destinoCoords?.lat) {
-  const rad = d => d * Math.PI / 180;
-  const dLat = rad(destinoCoords.lat - gpsActual.lat);
-  const dLng = rad(destinoCoords.lng - gpsActual.lng);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(gpsActual.lat)) * Math.cos(rad(destinoCoords.lat)) * Math.sin(dLng / 2) ** 2;
-  const distKm = 6371 * 2 * Math.asin(Math.sqrt(a));
-
-  if (distKm > 0.3) {
-    const ok = confirm(
-      `No te encuentras en tu dirección de entrega (estás a ${distKm.toFixed(1)} km).\n\n¿Hay alguien ahí que pueda recibir el pedido por ti?`
-    );
-    if (!ok) return;
-  }
-}
-  
   const envioRef = await addDoc(collection(db, "envios"), {
     origenApp: "tianguis",
     pedidoId: pedido.id,
@@ -233,6 +233,7 @@ if (gpsActual && destinoCoords?.lat) {
     distanciaKm: km,
     costoEnvio: costo,
     quienPagaEnvio: quienPaga,
+    pinEntrega,
     estado: "preparando", // preparando -> listo_recoger -> asignado -> en_camino -> completado
     repartidorUid: null,
     creadoEn: serverTimestamp()
@@ -241,7 +242,8 @@ if (gpsActual && destinoCoords?.lat) {
   await updateDoc(doc(db, "pedidos", pedido.id), {
     envioId: envioRef.id,
     envioEstado: "preparando",
-    ultimoMensaje: `🛵 Envío solicitado ($${costo} MXN)`
+    pinEntrega,
+    ultimoMensaje: `🛵 Envío solicitado ($${costo} MXN) · PIN de entrega: ${pinEntrega}`
   });
 
   document.getElementById("modal-solicitar-envio").style.display = "none";
