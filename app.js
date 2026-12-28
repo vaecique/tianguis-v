@@ -553,7 +553,7 @@ function cambiarVistaListaMapa(nombre) {
 let marcadorUsuarioMapa = null;
 
 function registrarEmojisEnMapa(mapaInstancia) {
-  const emojis = [...new Set(["🏪", ...categorias.map(c => c.emoji).filter(Boolean)])];
+  const emojis = [...new Set(["🏪", "🎪", ...categorias.map(c => c.emoji).filter(Boolean)])];
   emojis.forEach(emoji => {
     if (mapaInstancia.hasImage(emoji)) return;
     const canvas = document.createElement("canvas");
