@@ -496,3 +496,63 @@ textarea.campo { resize: vertical; min-height: 76px; }
   background: #25D366;
   color: #FFF;
 }
+
+/* BARRA COMPACTA: LISTA + MAPA + BUSCADOR DEDICADO */
+.barra-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 4px;
+}
+
+.barra-controles .toggle-vista {
+  flex: 1;
+  padding: 0;
+}
+
+.buscador-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-cerrar-busqueda {
+  display: none;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  background: var(--fondo-card);
+  color: var(--texto);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Cuando está en modo búsqueda dedicado */
+body.modo-busqueda .toggle-vista,
+body.modo-busqueda .categorias,
+body.modo-busqueda .subcategorias {
+  display: none !important;
+}
+
+body.modo-busqueda .buscador-inline {
+  width: 100%;
+}
+
+body.modo-busqueda .buscador-input {
+  width: 100%;
+  opacity: 1;
+  padding: 11px 14px;
+}
+
+body.modo-busqueda .btn-cerrar-busqueda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.modo-mapa .barra-controles {
+  position: relative;
+  z-index: 2;
+}
