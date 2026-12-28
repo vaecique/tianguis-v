@@ -262,11 +262,21 @@ function renderBannerTicket(p, soyVendedor) {
   if (p.pagado) {
     if (p.envioId) {
       const esPrep = p.envioEstado === "preparando";
+      const etiquetasEnvio = {
+        preparando: "⏳ Preparando pedido",
+        listo_recoger: "🔎 Buscando repartidor...",
+        asignado: "🛵 Repartidor en camino a tienda",
+        en_camino: "📦 Repartidor en camino a entregar",
+        completado: "✅ Pedido entregado",
+        cancelado: "✕ Envío cancelado"
+      };
+      const txtEstadoEnvio = etiquetasEnvio[p.envioEstado] || p.envioEstado || "activo";
+
       const pinHTML = (!soyVendedor && p.pinEntrega)
         ? `<div class="perfil-envio-box" style="margin-top:8px; text-align:center;">🔑 Tu PIN de entrega: <strong style="font-size:18px; letter-spacing:3px; color:var(--principal);">${p.pinEntrega}</strong><div class="nota-chica">Dáselo al repartidor solo al recibir tu pedido.</div></div>`
         : "";
       accionHTML = `
-        <div class="ticket-pagado-ok">🛵 Envío: ${p.envioEstado || "activo"}</div>
+        <div class="ticket-pagado-ok">${txtEstadoEnvio}</div>
         ${pinHTML}
         ${(soyVendedor && esPrep) ? `<button type="button" class="btn-guardar" id="btn-listo-recoger" style="margin-top:8px; background:var(--principal);">📦 Marcar listo para recoger (Avisar repartidores)</button>` : ""}
       `;
@@ -304,7 +314,7 @@ function renderBannerTicket(p, soyVendedor) {
     };
   }
 
-const btnEnvio = document.getElementById("btn-solicitar-envio-chat");
+  const btnEnvio = document.getElementById("btn-solicitar-envio-chat");
   if (btnEnvio) btnEnvio.onclick = () => abrirModalSolicitarEnvio(p);
 
   const btnListo = document.getElementById("btn-listo-recoger");
