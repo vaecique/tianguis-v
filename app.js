@@ -1310,3 +1310,72 @@ aplicarFiltrosEnVivo({
   soloLetrasIds: ["registro-usuario"],
   soloNumerosIds: ["registro-celular", "cuenta-input-celular", "input-whatsapp", "act-env-tel", "act-env-wa", "env-dest-tel"]
 });
+
+// ============================================
+// DIRECCIÓN DE ENTREGA DEL USUARIO
+// ============================================
+let mapaDirEntrega = null;
+let marcadorDirEntrega = null;
+let coordsDirEntrega = { lat: LAT_DEFAULT, lng: LNG_DEFAULT };
+
+document.getElementById("btn-abrir-editor-dir").onclick = () => {
+  const box = document.getElementById("editor-dir-entrega");
+  const abrir = box.style.display === "none";
+  box.style.display = abrir ? "block" : "none";
+  if (!abrir) return;
+
+  const dir = perfilUsuario?.direccionEntrega;
+  coordsDirEntrega = dir?.lat
+    ? { lat: dir.lat, lng: dir.lng }
+    : (ubicacionUsuario ? { ...ubicacionUsuario } : { lat: LAT_DEFAULT, lng: LNG_DEFAULT });
+  document.getElementById("input-dir-referencia").value = dir?.referencia || "";
+
+  setTimeout(() => {
+    if (!mapaDirEntrega) {
+      mapaDirEntrega = new maplibregl.Map({
+        container: "mapa-dir-entrega",
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: [coordsDirEntrega.lng, coordsDirEntrega.lat],
+        zoom: 15
+      });
+      marcadorDirEntrega = new maplibregl.Marker({ draggable: true, color: "#3D5A34" })
+        .setLngLat([coordsDirEntrega.lng, coordsDirEntrega.lat])
+        .addTo(mapaDirEntrega);
+      marcadorDirEntrega.on("dragend", () => {
+        const p = marcadorDirEntrega.getLngLat();
+        coordsDirEntrega = { lat: p.lat, lng: p.lng };
+      });
+    } else {
+      mapaDirEntrega.resize();
+      mapaDirEntrega.setCenter([coordsDirEntrega.lng, coordsDirEntrega.lat]);
+      marcadorDirEntrega.setLngLat([coordsDirEntrega.lng, coordsDirEntrega.lat]);
+    }
+  }, 80);
+};
+
+document.getElementById("btn-gps-dir-entrega").onclick = () => {
+  navigator.geolocation?.getCurrentPosition((pos) => {
+    coordsDirEntrega = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    mapaDirEntrega?.flyTo({ center: [coordsDirEntrega.lng, coordsDirEntrega.lat], zoom: 16 });
+    marcadorDirEntrega?.setLngLat([coordsDirEntrega.lng, coordsDirEntrega.lat]);
+  }, () => alert("Activa tu GPS o arrastra el pin manualmente."));
+};
+
+document.getElementById("btn-guardar-dir-entrega").onclick = async () => {
+  if (!usuarioActual) return;
+  const referencia = document.getElementById("input-dir-referencia").value.trim();
+  const direccionEntrega = { lat: coordsDirEntrega.lat, lng: coordsDirEntrega.lng, referencia };
+  await updateDoc(doc(db, "usuarios", usuarioActual.uid), { direccionEntrega });
+  perfilUsuario.direccionEntrega = direccionEntrega;
+
+  document.getElementById("cuenta-dir-resumen").textContent =
+    `✓ Guardada: ${referencia || "Ubicación en mapa"} (${direccionEntrega.lat.toFixed(4)}, ${direccionEntrega.lng.toFixed(4)})`;
+  const nota = document.getElementById("dir-guardada-nota");
+  nota.textContent = "✓ Dirección guardada. Los envíos ahora se cotizan desde aquí.";
+  nota.style.display = "block";
+  dibujarTiendas();
+  setTimeout(() => {
+    nota.style.display = "none";
+    document.getElementById("editor-dir-entrega").style.display = "none";
+  }, 1800);
+};
