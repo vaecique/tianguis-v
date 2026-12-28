@@ -328,6 +328,13 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("cuenta-perfil").style.display = "block";
     document.getElementById("cuenta-nombre-usuario").textContent = `@${perfilUsuario.nombreUsuario}`;
     document.getElementById("cuenta-input-celular").value = perfilUsuario.celular || "";
+    const dir = perfilUsuario.direccionEntrega;
+    const dirResumen = document.getElementById("cuenta-dir-resumen");
+    if (dirResumen) {
+      dirResumen.textContent = dir?.lat
+        ? `✓ Guardada: ${dir.referencia || "Ubicación en mapa"} (${dir.lat.toFixed(4)}, ${dir.lng.toFixed(4)})`
+        : "Aún no configuras una dirección fija (se usa tu GPS actual).";
+    }
     btnMenuVendedor.textContent = perfilUsuario.roles?.vendedor ? "🏪 Mi tienda" : "🚀 Quiero vender";
     document.getElementById("menu-btn-repartidor").style.display = perfilUsuario.roles?.repartidor ? "block" : "none";
     actualizarContadorFavoritos();
