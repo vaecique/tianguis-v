@@ -1303,7 +1303,7 @@ function intentarRestaurarVista() {
 
 document.getElementById("menu-btn-repartidor").onclick = () => {
   cerrarMenu();
-  window.open("https://tianguis-envios.vercel.app/", "_blank");
+  window.location.href = "https://tianguis-envios.vercel.app/";
 };
 
 aplicarFiltrosEnVivo({
