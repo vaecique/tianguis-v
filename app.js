@@ -479,8 +479,53 @@ function obtenerPuntoCotizacion() {
   return ubicacionUsuario;
 }
 
+function normalizarTexto(str) {
+  return (str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function distanciaLevenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const curr = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + costo);
+    }
+    prev = curr;
+  }
+  return prev[b.length];
+}
+
+function coincideAproximado(textoOriginal, consultaOriginal) {
+  const texto = normalizarTexto(textoOriginal);
+  const consulta = normalizarTexto(consultaOriginal);
+  if (!consulta) return true;
+  if (!texto) return false;
+  if (texto.includes(consulta)) return true;
+
+  const palabrasQuery = consulta.split(/\s+/).filter(Boolean);
+  const palabrasTexto = texto.split(/[\s,./\-_()]+/).filter(Boolean);
+
+  return palabrasQuery.every(pq => {
+    if (texto.includes(pq)) return true;
+    const maxErrores = pq.length <= 3 ? 0 : pq.length <= 6 ? 1 : 2;
+    return palabrasTexto.some(pt => {
+      if (Math.abs(pt.length - pq.length) > maxErrores) return false;
+      return distanciaLevenshtein(pq, pt) <= maxErrores;
+    });
+  });
+}
+
 function obtenerTiendasFiltradas() {
-  const favs = new Set(perfilUsuario?.favoritos || []), q = textoBusqueda.trim().toLowerCase();
+  const favs = new Set(perfilUsuario?.favoritos || []);
+  const q = textoBusqueda.trim();
   const origenCot = obtenerPuntoCotizacion();
   return tiendas
     .map(t => {
@@ -488,17 +533,20 @@ function obtenerTiendasFiltradas() {
       const km = (origenCot && coords) ? calcularDistanciaKm(origenCot.lat, origenCot.lng, coords.lat, coords.lng) : null;
       return { ...t, coordsActivas: coords, distanciaKm: km, costoEnvio: calcularTarifaEnvio(km), esFavorito: favs.has(t.id) };
     })
-         
     .filter(t => !soloFavoritos || t.esFavorito)
     .filter(t => categoriaActiva === "Todas" || (t.categorias || []).includes(categoriaActiva))
     .filter(t => subcategoriaActiva === "Todas" || (t.subcategorias || []).includes(subcategoriaActiva))
     .filter(t => {
       if (!q) return true;
-      const enNom = (t.nombre || "").toLowerCase().includes(q);
-      const enDesc = (t.descripcion || "").toLowerCase().includes(q);
-      const enSimple = (t.catalogoSimple || []).some(p => (p.nombre || "").toLowerCase().includes(q));
-      const enSheets = (t.catalogoSheets || []).some(i => `${i.nombre} ${i.modelo} ${i.variante}`.toLowerCase().includes(q));
-      return enNom || enDesc || enSimple || enSheets;
+      const bolsaTexto = [
+        t.nombre,
+        t.descripcion,
+        ...(t.categorias || []),
+        ...(t.subcategorias || []),
+        ...(t.catalogoSimple || []).map(p => p.nombre),
+        ...(t.catalogoSheets || []).map(i => `${i.nombre} ${i.modelo} ${i.variante}`)
+      ].filter(Boolean).join(" ");
+      return coincideAproximado(bolsaTexto, q);
     })
     .sort((a, b) => (a.distanciaKm === null ? 1 : b.distanciaKm === null ? -1 : a.distanciaKm - b.distanciaKm));
 }
