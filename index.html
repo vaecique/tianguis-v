@@ -269,21 +269,30 @@
           <button id="btn-toggle-registro">Crear cuenta</button>
         </div>
 
-        <form id="form-login">
-          <input type="text" class="campo" id="login-usuario" placeholder="Nombre de usuario (sin espacios)">
-          <input type="password" class="campo" id="login-password" placeholder="Contraseña">
-          <div class="cuenta-error" id="login-error"></div>
-          <button type="submit" class="btn-guardar">Entrar</button>
-        </form>
+       <form id="form-login">
+        <input type="text" class="campo" id="login-usuario" placeholder="Nombre de usuario" required>
+        <div class="input-pass-wrap">
+          <input type="password" class="campo" id="login-password" placeholder="Contraseña" required>
+          <button type="button" class="btn-ver-pass" data-target="login-password" aria-label="Mostrar contraseña">👁️</button>
+        </div>
+        <div class="cuenta-error" id="login-error"></div>
+        <button type="submit" class="btn-guardar">Entrar</button>
+      </form>
 
-        <form id="form-registro" style="display:none;">
-          <input type="text" class="campo" id="registro-usuario" placeholder="Elige un nombre de usuario (ej. eliud)">
-          <input type="tel" class="campo" id="registro-celular" placeholder="Celular / WhatsApp (10 dígitos)">
-          <input type="password" class="campo" id="registro-password" placeholder="Contraseña (mínimo 6 caracteres)">
-          <div class="cuenta-error" id="registro-error"></div>
-          <button type="submit" class="btn-guardar">Crear mi cuenta</button>
-        </form>
-      </div>
+      <form id="form-registro" style="display:none;">
+        <input type="text" class="campo" id="registro-usuario" placeholder="Usuario (solo letras, sin espacios)" maxlength="25" required>
+        <input type="tel" class="campo" id="registro-celular" placeholder="Celular (10 dígitos)" maxlength="10" inputmode="numeric" required>
+        <div class="input-pass-wrap">
+          <input type="password" class="campo" id="registro-password" placeholder="Contraseña (mín. 6 caracteres)" minlength="6" required>
+          <button type="button" class="btn-ver-pass" data-target="registro-password" aria-label="Mostrar contraseña">👁️</button>
+        </div>
+        <div class="input-pass-wrap">
+          <input type="password" class="campo" id="registro-password-confirm" placeholder="Confirmar contraseña" minlength="6" required>
+          <button type="button" class="btn-ver-pass" data-target="registro-password-confirm" aria-label="Mostrar contraseña">👁️</button>
+        </div>
+        <div class="cuenta-error" id="registro-error"></div>
+        <button type="submit" class="btn-guardar">Crear cuenta</button>
+      </form>
 
       <div id="cuenta-perfil" style="display:none;">
         <h2 class="titulo-vista">Mi perfil</h2>
