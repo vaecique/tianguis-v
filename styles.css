@@ -556,3 +556,41 @@ body.modo-mapa .barra-controles {
   position: relative;
   z-index: 2;
 }
+
+/* MOSTRAR / OCULTAR CONTRASEÑA */
+.input-pass-wrap {
+  position: relative;
+  margin-top: 6px;
+}
+
+.input-pass-wrap .campo {
+  margin-top: 0;
+  padding-right: 44px;
+}
+
+.btn-ver-pass {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.75;
+}
+
+.btn-ver-pass:hover {
+  opacity: 1;
+}
+
+/* Oculta el ojito nativo de Edge para que no se duplique */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
