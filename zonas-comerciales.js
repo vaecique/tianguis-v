@@ -344,6 +344,32 @@ export const ZONAS_COMERCIALES = [
   },
 
   {
+    id: "tianguis-santa-rosa",
+    categoria: "tianguis",
+    nombre: "Tianguis de Santa Rosa",
+    lugar: "C. 97 x 46 y 46-A, Col. Santa Rosa (Sur)",
+    dias: [3],
+    diasTexto: "Miércoles",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.6177815, 20.9467631],
+      [-89.6178347, 20.946732],
+      [-89.6173851, 20.945946],
+      [-89.6169067, 20.9462005],
+      [-89.6169908, 20.9463225],
+      [-89.617079, 20.9462735],
+      [-89.6171865, 20.9462122],
+      [-89.6172522, 20.9461809],
+      [-89.6173286, 20.9461776],
+      [-89.6173979, 20.9462033],
+      [-89.6174552, 20.9462479],
+      [-89.6175089, 20.9462981],
+      [-89.6175556, 20.9463659],
+      [-89.6177815, 20.9467631]
+    ]
+  },
+
+  {
     id: "tianguis-mulsay-caimede",
     categoria: "tianguis",
     nombre: "Tianguis de Mulsay / Caimede",
