@@ -386,16 +386,27 @@ document.getElementById("form-login").onsubmit = async (e) => {
 document.getElementById("form-registro").onsubmit = async (e) => {
   e.preventDefault();
   const errEl = document.getElementById("registro-error"); errEl.style.display = "none";
-  const u = document.getElementById("registro-usuario").value.trim(), cel = document.getElementById("registro-celular").value.trim(), pass = document.getElementById("registro-password").value;
+  const u = document.getElementById("registro-usuario").value.trim();
+  const cel = document.getElementById("registro-celular").value.trim();
+  const pass = document.getElementById("registro-password").value;
+  const passConfirm = document.getElementById("registro-password-confirm").value;
+
   const errU = validarNombreSoloLetras(u, false);
   if (errU) { errEl.textContent = errU; errEl.style.display = "block"; return; }
   const errCel = validarTelefonoMX(cel);
   if (errCel) { errEl.textContent = errCel; errEl.style.display = "block"; return; }
   if (pass.length < 6) { errEl.textContent = "La contraseña debe tener al menos 6 caracteres."; errEl.style.display = "block"; return; }
-  if (pass.length < 6) { errEl.textContent = "La contraseña debe tener al menos 6 caracteres."; errEl.style.display = "block"; return; }
+  if (pass !== passConfirm) { errEl.textContent = "Las contraseñas no coinciden."; errEl.style.display = "block"; return; }
+
   try {
     const cred = await createUserWithEmailAndPassword(auth, usuarioAEmail(u), pass);
-    await setDoc(doc(db, "usuarios", cred.user.uid), { nombreUsuario: u, celular: cel, favoritos: [], roles: { comprador: true, vendedor: false, repartidor: false }, creadoEn: serverTimestamp() });
+    await setDoc(doc(db, "usuarios", cred.user.uid), {
+      nombreUsuario: u,
+      celular: cel,
+      favoritos: [],
+      roles: { comprador: true, vendedor: false, repartidor: false },
+      creadoEn: serverTimestamp()
+    });
     mostrarVista("principal");
   } catch (err) {
     errEl.textContent = err.code === "auth/email-already-in-use" ? "Ese usuario ya existe." : "Error al crear cuenta.";
