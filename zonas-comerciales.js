@@ -22,6 +22,7 @@ export const ZONAS_COMERCIALES = [
       [-89.7176437, 21.005574]
     ]
   },
+  
   {
     id: "tianguis-san-roque",
     categoria: "tianguis",
@@ -46,6 +47,23 @@ export const ZONAS_COMERCIALES = [
     ]
   },
 
+  {
+    id: "tianguis-madero",
+    categoria: "tianguis",
+    nombre: "Tianguis de la Madero",
+    lugar: "Av. Madero / C. 31 x 32 y zona parque, Col. Francisco I. Madero",
+    dias: [6, 0],
+    diasTexto: "Sábado y Domingo",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.6497866, 21.0328409],
+      [-89.6492339, 21.0326372],
+      [-89.6495451, 21.0318558],
+      [-89.6501015, 21.0320662],
+      [-89.6497866, 21.0328409]
+    ]
+  },
+  
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
