@@ -134,7 +134,7 @@ export const ZONAS_COMERCIALES = [
   {
     id: "tianguis-poligono-108",
     categoria: "tianguis",
-    nombre: "Tianguis Macroplaza Polígono 108",
+    nombre: "Tianguis Polígono 108",
     lugar: "C. 31-A x 16, Col. Polígono 108 (Oriente)",
     dias: [2, 6],
     diasTexto: "Martes (mañana) y Sábado (noche)",
@@ -239,6 +239,33 @@ export const ZONAS_COMERCIALES = [
       [-89.5742693, 20.9779573],
       [-89.5742722, 20.9785734],
       [-89.5748716, 20.9784457]
+    ]
+  },
+
+  {
+    id: "tianguis-bojorquez",
+    categoria: "tianguis",
+    nombre: "Tianguis de Bojórquez",
+    lugar: "C. 104 x 59-J y 59-H, Col. Bojórquez (Poniente)",
+    dias: [1, 4],
+    diasTexto: "Lunes (noche) y Jueves (mañana)",
+    horario: "Lun: 17:30 – 22:30 | Jue: 07:00 – 13:00",
+    coords: [
+      [-89.6498493, 20.9768546],
+      [-89.6504205, 20.976868],
+      [-89.650422, 20.9765739],
+      [-89.6499015, 20.9765605],
+      [-89.6499509, 20.975765],
+      [-89.6516358, 20.9758817],
+      [-89.6515327, 20.9775877],
+      [-89.6498355, 20.9774774],
+      [-89.6498757, 20.976853],
+      [-89.6498497, 20.9768522],
+      [-89.649809, 20.977496],
+      [-89.6515579, 20.9776168],
+      [-89.6516669, 20.9758519],
+      [-89.6499202, 20.9757352],
+      [-89.6498493, 20.9768546]
     ]
   },
   
