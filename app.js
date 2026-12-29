@@ -2,6 +2,7 @@ import { validarNombreSoloLetras, validarTelefonoMX, contieneOfensa, aplicarFilt
 import { initEnviosTianguis, abrirModalActivarEnvios } from "./envios-tianguis.js";
 import { initChat, abrirChatConTienda, abrirListaPedidos } from "./chat.js";
 import { auth, db } from "./firebase-config.js";
+import { ZONAS_COMERCIALES } from "./zonas-comerciales.js";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -40,25 +41,6 @@ const ZONA_CAUCEL_COORDS = [
   [-89.7092696,21.0318421],[-89.7186681,21.0271958],[-89.7278948,21.0275961],
   [-89.7337313,21.0152578],[-89.7324011,20.9953254],[-89.7366497,20.9943038],
   [-89.7382803,20.9880941]
-];
-
-const TIANGUIS_FISICOS = [
-  {
-    id: "caucel-discapacitados",
-    nombre: "Tianguis de Ciudad Caucel",
-    lugar: "Parque de los Discapacitados (Herradura)",
-    dias: [4, 6, 0], // 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
-    diasTexto: "Jueves, Sábado y Domingo",
-    horario: "17:00 – 22:00 (Dom. también mañana)",
-    coords: [
-      [-89.7176437, 21.005574],
-      [-89.7162849, 21.0050263],
-      [-89.7163652, 21.0045957],
-      [-89.7167626, 21.0046861],
-      [-89.7178228, 21.0051819],
-      [-89.7176437, 21.005574]
-    ]
-  }
 ];
 
 function fechaHoyISO() {
@@ -601,7 +583,7 @@ function cambiarVistaListaMapa(nombre) {
 let marcadorUsuarioMapa = null;
 
 function registrarEmojisEnMapa(mapaInstancia) {
-  const emojis = [...new Set(["🏪", "🎪", ...categorias.map(c => c.emoji).filter(Boolean)])];
+ const emojis = [...new Set(["🏪", "🎪", "🧺", "🛍️", ...categorias.map(c => c.emoji).filter(Boolean)])];
   emojis.forEach(emoji => {
     if (mapaInstancia.hasImage(emoji)) return;
     const canvas = document.createElement("canvas");
@@ -638,23 +620,52 @@ function inicializarMapa() {
     mapa.addLayer({ id: "zona-relleno", type: "fill", source: "zona-caucel", paint: { "fill-color": "#C1440E", "fill-opacity": 0.06 } });
     mapa.addLayer({ id: "zona-borde", type: "line", source: "zona-caucel", paint: { "line-color": "#C1440E", "line-width": 2, "line-dasharray": [2, 2] } });
 
-    // 1.5 Polígonos de Tianguis físicos (siempre visibles, cambian de color si abren hoy)
+    // 1.5 Polígonos de Tianguis, Mercados y Zonas de Comercio Local
     const diaHoy = new Date().getDay();
-    const tianguisFeatures = TIANGUIS_FISICOS.map(tf => ({
-      type: "Feature",
-      geometry: { type: "Polygon", coordinates: [tf.coords] },
-      properties: { id: tf.id, nombre: tf.nombre, activoHoy: tf.dias.includes(diaHoy) }
-    }));
+    const metaCategoria = {
+      tianguis:      { icono: "🎪", colorInactivo: "#C1440E", colorActivo: "#3D5A34" },
+      mercado:       { icono: "🧺", colorInactivo: "#1E6091", colorActivo: "#1E6091" },
+      zona_comercio: { icono: "🛍️", colorInactivo: "#D97706", colorActivo: "#3D5A34" }
+    };
 
-    // Centro de cada polígono para mostrar el ícono 🎪 y el nombre desde lejos
-    const tianguisCentros = TIANGUIS_FISICOS.map(tf => {
-      const pts = tf.coords.slice(0, -1);
+    // Dibujamos mercados al final para que queden visualmente encima si están dentro de un tianguis
+    const zonasOrdenadas = [...ZONAS_COMERCIALES].sort((a, b) =>
+      (a.categoria === "mercado" ? 1 : 0) - (b.categoria === "mercado" ? 1 : 0)
+    );
+
+    const tianguisFeatures = zonasOrdenadas.map(z => {
+      const meta = metaCategoria[z.categoria] || metaCategoria.tianguis;
+      const activoHoy = z.dias.includes(diaHoy);
+      return {
+        type: "Feature",
+        geometry: { type: "Polygon", coordinates: [z.coords] },
+        properties: {
+          id: z.id,
+          categoria: z.categoria,
+          nombre: z.nombre,
+          activoHoy,
+          color: activoHoy ? meta.colorActivo : meta.colorInactivo,
+          opacidad: z.categoria === "mercado" ? 0.30 : (activoHoy ? 0.35 : 0.22)
+        }
+      };
+    });
+
+    const tianguisCentros = zonasOrdenadas.map(z => {
+      const meta = metaCategoria[z.categoria] || metaCategoria.tianguis;
+      const activoHoy = z.dias.includes(diaHoy);
+      const pts = z.coords.slice(0, -1);
       const lng = pts.reduce((s, p) => s + p[0], 0) / pts.length;
       const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
       return {
         type: "Feature",
         geometry: { type: "Point", coordinates: [lng, lat] },
-        properties: { id: tf.id, nombre: tf.nombre, activoHoy: tf.dias.includes(diaHoy) }
+        properties: {
+          id: z.id,
+          categoria: z.categoria,
+          nombre: z.nombre,
+          icono: meta.icono,
+          color: activoHoy ? meta.colorActivo : meta.colorInactivo
+        }
       };
     });
 
@@ -673,8 +684,8 @@ function inicializarMapa() {
       type: "fill",
       source: "tianguis-fisicos-src",
       paint: {
-        "fill-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
-        "fill-opacity": ["case", ["get", "activoHoy"], 0.35, 0.22]
+        "fill-color": ["get", "color"],
+        "fill-opacity": ["get", "opacidad"]
       }
     });
 
@@ -683,8 +694,8 @@ function inicializarMapa() {
       type: "line",
       source: "tianguis-fisicos-src",
       paint: {
-        "line-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
-        "line-width": ["case", ["get", "activoHoy"], 2.5, 2]
+        "line-color": ["get", "color"],
+        "line-width": 2.2
       }
     });
 
@@ -693,7 +704,7 @@ function inicializarMapa() {
       type: "circle",
       source: "tianguis-centros-src",
       paint: {
-        "circle-color": ["case", ["get", "activoHoy"], "#3D5A34", "#C1440E"],
+        "circle-color": ["get", "color"],
         "circle-radius": 13,
         "circle-stroke-width": 2.5,
         "circle-stroke-color": "#FFFFFF"
@@ -705,7 +716,7 @@ function inicializarMapa() {
       type: "symbol",
       source: "tianguis-centros-src",
       layout: {
-        "icon-image": "🎪",
+        "icon-image": ["get", "icono"],
         "icon-size": 0.65,
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
@@ -718,7 +729,7 @@ function inicializarMapa() {
         "text-allow-overlap": true
       },
       paint: {
-        "text-color": ["case", ["get", "activoHoy"], "#2B4224", "#9A3409"],
+        "text-color": ["get", "color"],
         "text-halo-color": "#FFFFFF",
         "text-halo-width": 1.8
       }
@@ -727,9 +738,15 @@ function inicializarMapa() {
     const abrirTianguisDesdeMapa = (e) => {
       const hitsTienda = mapa.queryRenderedFeatures(e.point, { layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono"] });
       if (hitsTienda.length) return;
-      const f = e.features?.[0];
-      if (!f) return;
-      const tf = TIANGUIS_FISICOS.find(x => x.id === f.properties.id);
+
+      const hitsZona = mapa.queryRenderedFeatures(e.point, {
+        layers: ["tianguis-centro-icono", "tianguis-centro-bg", "tianguis-fisicos-fill"]
+      });
+      if (!hitsZona.length) return;
+
+      // Si el clic cayó sobre un Mercado dentro de un Tianguis (como San Roque), priorizamos el Mercado
+      const f = hitsZona.find(h => h.properties.categoria === "mercado") || hitsZona[0];
+      const tf = ZONAS_COMERCIALES.find(x => x.id === f.properties.id);
       if (tf) mostrarTarjetaTianguis(tf);
     };
 
@@ -932,14 +949,18 @@ function mostrarTarjetaTianguis(tf) {
     </button>
   ` : "";
 
-  tarjeta.innerHTML = `
+    const iconoCat = tf.categoria === "mercado" ? "🧺" : tf.categoria === "zona_comercio" ? "🛍️" : "🎪";
+    const labelCat = tf.categoria === "mercado" ? "Mercado Municipal" : tf.categoria === "zona_comercio" ? "Zona de Comercio Local" : "Tianguis";
+  
+tarjeta.innerHTML = `
     <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn" aria-label="Cerrar">✕</button>
     <div style="display:flex; align-items:center; gap:8px; padding-right:32px; flex-wrap:wrap;">
-      <div class="tienda-nombre">🎪 ${tf.nombre}</div>
+      <div class="tienda-nombre">${iconoCat} ${tf.nombre}</div>
       <span class="badge-estado ${activoHoy ? "badge-disponible" : "badge-temporada"}">
         ${activoHoy ? "🟢 Abierto hoy" : "⚪ Hoy no se instala"}
       </span>
     </div>
+    <div class="nota-chica" style="font-weight:600; margin-top:2px;">${labelCat}</div>
     <div class="tienda-categoria" style="margin-top:4px;">📍 ${tf.lugar}</div>
     <div class="nota-chica" style="margin-top:4px;">🗓️ ${tf.diasTexto} · ⏰ ${tf.horario}</div>
     <div style="font-weight:700; font-size:13px; margin-top:10px;">Negocios aquí hoy (${presentes.length}):</div>
