@@ -1677,3 +1677,13 @@ document.getElementById("btn-guardar-dir-entrega").onclick = async () => {
     document.getElementById("editor-dir-entrega").style.display = "none";
   }, 1800);
 };
+
+document.querySelectorAll(".btn-ver-pass").forEach(btn => {
+  btn.onclick = () => {
+    const input = document.getElementById(btn.dataset.target);
+    if (!input) return;
+    const mostrar = input.type === "password";
+    input.type = mostrar ? "text" : "password";
+    btn.textContent = mostrar ? "🙈" : "👁️";
+  };
+});
