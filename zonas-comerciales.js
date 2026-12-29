@@ -187,7 +187,24 @@ export const ZONAS_COMERCIALES = [
       [-89.6067354, 20.9351943]
     ]
   },
-  
+
+  {
+    id: "tianguis-fracc-del-parque",
+    categoria: "tianguis",
+    nombre: "Tianguis Fraccionamiento del Parque",
+    lugar: "C. 10 x 57 y 59, Fracc. del Parque",
+    dias: [2, 6, 0],
+    diasTexto: "Martes, Sábado y Domingo",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.5832275, 20.9698434],
+      [-89.5829178, 20.9698434],
+      [-89.5828575, 20.967733],
+      [-89.5831551, 20.9677255],
+      [-89.5831712, 20.9689159],
+      [-89.5832275, 20.9698434]
+    ]
+  },
   
   // ============================================
   // MERCADOS MUNICIPALES
