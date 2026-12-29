@@ -131,6 +131,23 @@ export const ZONAS_COMERCIALES = [
     ]
   },
 
+  {
+    id: "tianguis-poligono-108",
+    categoria: "tianguis",
+    nombre: "Tianguis Polígono 108",
+    lugar: "C. 31-A x 16, Col. Polígono 108 (Oriente)",
+    dias: [2, 6],
+    diasTexto: "Martes (mañana) y Sábado (noche)",
+    horario: "Mar: 07:00 – 13:00 | Sáb: 17:30 – 22:30",
+    coords: [
+      [-89.5683377, 20.9894179],
+      [-89.5676175, 20.9894305],
+      [-89.5676408, 20.9900957],
+      [-89.5683513, 20.9900686],
+      [-89.5683377, 20.9894179]
+    ]
+  },
+  
   
   // ============================================
   // MERCADOS MUNICIPALES
