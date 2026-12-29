@@ -649,7 +649,7 @@ function inicializarMapa() {
       const activoHoy = z.dias.includes(diaHoy);
       return {
         type: "Feature",
-        geometry: { type: "Polygon", coordinates: [z.coords] },
+      geometry: { type: "Polygon", coordinates: [z.coords, ...(z.huecos || [])] },
         properties: {
           id: z.id,
           categoria: z.categoria,
