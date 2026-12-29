@@ -147,6 +147,25 @@ export const ZONAS_COMERCIALES = [
       [-89.5683377, 20.9894179]
     ]
   },
+
+  {
+    id: "tianguis-chuburna",
+    categoria: "tianguis",
+    nombre: "Tianguis de Chuburná",
+    lugar: "Parque de Chuburná (C. 21 x 20, Col. Chuburná de Hidalgo)",
+    dias: [0],
+    diasTexto: "Domingo",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.6336314, 21.0133766],
+      [-89.6331803, 21.0133619],
+      [-89.6332479, 21.0119252],
+      [-89.6333156, 21.0119252],
+      [-89.6332761, 21.0128725],
+      [-89.6336648, 21.0129161],
+      [-89.6336314, 21.0133766]
+    ]
+  },
   
   
   // ============================================
