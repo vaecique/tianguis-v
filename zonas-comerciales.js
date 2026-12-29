@@ -56,6 +56,29 @@ export const ZONAS_COMERCIALES = [
     diasTexto: "Sábado y Domingo",
     horario: "07:00 – 13:00",
     coords: [
+      [-89.6578729, 20.9701708],
+      [-89.656961, 20.96959],
+      [-89.6575526, 20.9687811],
+      [-89.6576867, 20.9688623],
+      [-89.6574894, 20.9691556],
+      [-89.6578172, 20.9693498],
+      [-89.6580039, 20.9690756],
+      [-89.6582196, 20.9692127],
+      [-89.6580021, 20.9695376],
+      [-89.6582215, 20.9696747],
+      [-89.6578729, 20.9701708]
+    ]
+  },
+  
+  {
+    id: "tianguis-fco-montejo-capilla",
+    categoria: "tianguis",
+    nombre: "Tianguis Francisco de Montejo (La Capilla)",
+    lugar: "Parque de La Capilla (C. 51 x 54 y 56, Fracc. Francisco de Montejo)",
+    dias: [4, 6],
+    diasTexto: "Jueves y Sábado (noche)",
+    horario: "18:00 – 22:30",
+    coords: [
       [-89.6497866, 21.0328409],
       [-89.6492339, 21.0326372],
       [-89.6495451, 21.0318558],
@@ -63,6 +86,51 @@ export const ZONAS_COMERCIALES = [
       [-89.6497866, 21.0328409]
     ]
   },
+
+  {
+    id: "tianguis-serapio-rendon",
+    categoria: "tianguis",
+    nombre: "Tianguis de Serapio Rendón",
+    lugar: "C. 121 x 46, Col. Serapio Rendón (Sur)",
+    dias: [1, 3, 5],
+    diasTexto: "Lunes (mañana), Miércoles y Viernes (noche)",
+    horario: "Lun: 07:30 – 13:00 | Mié y Vie: 18:00 – 22:30",
+    coords: [
+      [-89.6182436, 20.9321856],
+      [-89.6182306, 20.9317209],
+      [-89.6170806, 20.9317169],
+      [-89.6170892, 20.9322117],
+      [-89.6180174, 20.9321996],
+      [-89.6182436, 20.9321856]
+    ]
+  },
+
+  {
+    id: "tianguis-esperanza",
+    categoria: "tianguis",
+    nombre: "Tianguis de la Esperanza",
+    lugar: "Parque Col. Esperanza (C. 61 x 14 y 16, Col. Esperanza)",
+    dias: [2, 5],
+    diasTexto: "Martes y Viernes",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.5973766, 20.9647069],
+      [-89.5977075, 20.96473],
+      [-89.5976449, 20.9655738],
+      [-89.5970079, 20.9655277],
+      [-89.5970161, 20.9654032],
+      [-89.596756, 20.9653848],
+      [-89.5968857, 20.965334],
+      [-89.5969914, 20.9652787],
+      [-89.5970811, 20.9652217],
+      [-89.5971536, 20.9651531],
+      [-89.597227, 20.9650599],
+      [-89.5972886, 20.9649557],
+      [-89.5973414, 20.964835],
+      [-89.5973766, 20.9647069]
+    ]
+  },
+
   
   // ============================================
   // MERCADOS MUNICIPALES
