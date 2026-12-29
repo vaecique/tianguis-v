@@ -134,7 +134,7 @@ export const ZONAS_COMERCIALES = [
   {
     id: "tianguis-poligono-108",
     categoria: "tianguis",
-    nombre: "Tianguis Polígono 108",
+    nombre: "Tianguis Macroplaza Polígono 108",
     lugar: "C. 31-A x 16, Col. Polígono 108 (Oriente)",
     dias: [2, 6],
     diasTexto: "Martes (mañana) y Sábado (noche)",
@@ -203,6 +203,42 @@ export const ZONAS_COMERCIALES = [
       [-89.5831551, 20.9677255],
       [-89.5831712, 20.9689159],
       [-89.5832275, 20.9698434]
+    ]
+  },
+
+  {
+    id: "tianguis-porvenir",
+    categoria: "tianguis",
+    nombre: "Tianguis del Porvenir",
+    lugar: "C. 51 x 132, Col. El Porvenir (Poniente)",
+    dias: [3],
+    diasTexto: "Miércoles",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.6641091, 20.9949563],
+      [-89.6643526, 20.9946225],
+      [-89.6649146, 20.9949793],
+      [-89.6646786, 20.9953081],
+      [-89.6641091, 20.9949563]
+    ]
+  },
+
+  {
+    id: "tianguis-los-reyes",
+    categoria: "tianguis",
+    nombre: "Tianguis de Los Reyes",
+    lugar: "C. 17 x 38 y 40, Col. Los Reyes (Oriente)",
+    dias: [4, 0],
+    diasTexto: "Jueves y Domingo",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.5748716, 20.9784457],
+      [-89.5748294, 20.9782134],
+      [-89.5753111, 20.9781383],
+      [-89.5753043, 20.9777638],
+      [-89.5742693, 20.9779573],
+      [-89.5742722, 20.9785734],
+      [-89.5748716, 20.9784457]
     ]
   },
   
