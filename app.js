@@ -420,6 +420,25 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("menu-btn-repartidor").style.display = "none";
     document.getElementById("menu-contador-favoritos").textContent = "";
   }
+
+  function obtenerCentroZona(z) {
+  const pts = z.coords.slice(0, -1);
+  return {
+    lng: pts.reduce((s, p) => s + p[0], 0) / pts.length,
+    lat: pts.reduce((s, p) => s + p[1], 0) / pts.length
+  };
+}
+
+function obtenerZonasFiltradas() {
+  const q = textoBusqueda.trim();
+  if (!q || soloFavoritos) return [];
+  const diaHoy = new Date().getDay();
+  return ZONAS_COMERCIALES.filter(z => {
+    const bolsa = `${z.nombre} ${z.lugar} ${z.categoria} ${z.diasTexto}`;
+    return coincideAproximado(bolsa, q);
+  }).map(z => ({ ...z, activoHoy: z.dias.includes(diaHoy), centro: obtenerCentroZona(z) }));
+}
+  
   dibujarTiendas();
 });
 
@@ -612,32 +631,65 @@ function obtenerTiendasFiltradas() {
 }
 
 function dibujarTiendas() {
-  const cont = document.getElementById("lista-tiendas"), lista = obtenerTiendasFiltradas();
+  const cont = document.getElementById("lista-tiendas");
+  const lista = obtenerTiendasFiltradas();
+  const zonasEncontradas = obtenerZonasFiltradas();
   cont.innerHTML = "";
-  if (!lista.length) {
-    cont.innerHTML = `<div class="sin-resultados">${soloFavoritos ? "Aún no tienes tiendas en favoritos." : "No encontramos tiendas con ese filtro."}</div>`;
+
+  if (!lista.length && !zonasEncontradas.length) {
+    cont.innerHTML = `<div class="sin-resultados">${soloFavoritos ? "Aún no tienes tiendas en favoritos." : "No encontramos tiendas ni tianguis con ese filtro."}</div>`;
   } else {
+    // 1. Mostrar Tianguis / Mercados que coincidan con la búsqueda
+    zonasEncontradas.forEach(z => {
+      const icono = z.categoria === "mercado" ? "🧺" : z.categoria === "zona_comercio" ? "🛍️" : "🎪";
+      const card = document.createElement("div");
+      card.className = "tienda-card";
+      card.innerHTML = `
+        <div class="tienda-nombre">${icono} ${z.nombre}</div>
+        <div class="tienda-subfila">
+          <div>
+            <div class="tienda-categoria">📍 ${z.lugar}</div>
+            <div class="tienda-badge">🗓️ ${z.diasTexto} · ⏰ ${z.horario}</div>
+          </div>
+          <div class="tienda-meta-derecha">
+            <span class="badge-estado ${z.activoHoy ? "badge-disponible" : "badge-temporada"}">
+              ${z.activoHoy ? "Abierto hoy" : "Hoy no abre"}
+            </span>
+          </div>
+        </div>
+      `;
+      card.onclick = () => {
+        cambiarVistaListaMapa("mapa");
+        setTimeout(() => {
+          mapa?.flyTo({ center: [z.centro.lng, z.centro.lat], zoom: 15.5 });
+          mostrarTarjetaTianguis(z);
+        }, 120);
+      };
+      cont.appendChild(card);
+    });
+
+    // 2. Mostrar Tiendas normales (tu código actual sin cambios)
     const ahora = Date.now();
     lista.forEach(t => {
       const card = document.createElement("div"); card.className = "tienda-card";
-     const envioTxt = textoEnvioCorto(t.costoEnvio);
+      const envioTxt = textoEnvioCorto(t.costoEnvio);
       const historiasActivas = t.tipoNegocio === "diario" ? (t.historias || []).filter(h => h.expiraEn > ahora).length : 0;
       let badge = t.tipoUbicacion === "dias" ? "🗓️ Ubicación por días" : t.tipoUbicacion === "hora" ? "🚐 Negocio móvil" : "";
       if (historiasActivas > 0) badge += (badge ? " · " : "") + `✨ ${historiasActivas} historia(s) hoy`;
 
-  card.innerHTML = `
-  <div class="tienda-nombre">${t.nombre}</div>
-  <div class="tienda-subfila">
-    <div>
-      <div class="tienda-categoria">${textoCategorias(t)}</div>
-      ${badge ? `<div class="tienda-badge">${badge}</div>` : ""}
-    </div>
-    <div class="tienda-meta-derecha">
-      <div class="tienda-distancia">${textoDistancia(t.distanciaKm)}</div>
-      <div class="tienda-envio-chip">${envioTxt}</div>
-    </div>
-  </div>
-`;
+      card.innerHTML = `
+        <div class="tienda-nombre">${t.nombre}</div>
+        <div class="tienda-subfila">
+          <div>
+            <div class="tienda-categoria">${textoCategorias(t)}</div>
+            ${badge ? `<div class="tienda-badge">${badge}</div>` : ""}
+          </div>
+          <div class="tienda-meta-derecha">
+            <div class="tienda-distancia">${textoDistancia(t.distanciaKm)}</div>
+            <div class="tienda-envio-chip">${envioTxt}</div>
+          </div>
+        </div>
+      `;
       card.onclick = () => { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); };
       cont.appendChild(card);
     });
@@ -1048,6 +1100,9 @@ function mostrarTarjetaTianguis(tf) {
   const tarjeta = document.getElementById("tarjeta-mapa");
   const hoyISO = fechaHoyISO();
   const activoHoy = tf.dias.includes(new Date().getDay());
+  const centro = obtenerCentroZona(tf);
+  const urlMaps = `https://www.google.com/maps/dir/?api=1&destination=${centro.lat},${centro.lng}`;
+  const svgMaps = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-6.5-7-12a7 7 0 1 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`;
 
   const presentes = obtenerTiendasFiltradas().filter(
     t => t.asistenciaTianguis?.tianguisId === tf.id && t.asistenciaTianguis?.fecha === hoyISO
@@ -1069,15 +1124,16 @@ function mostrarTarjetaTianguis(tf) {
 
   const btnAsistenciaHTML = esVendedor ? `
     <button type="button" id="btn-toggle-asistencia-tf" class="btn-tarjeta-entrar"
-      style="width:100%; margin-top:12px; background:${yaEstoyAqui ? "#8A7560" : "var(--cta)"};">
+      style="width:100%; margin-top:10px; background:${yaEstoyAqui ? "#8A7560" : "var(--cta)"};">
       ${yaEstoyAqui ? "✕ Quitar mi asistencia de hoy" : "📍 Marcar que estoy en este tianguis hoy"}
     </button>
   ` : "";
 
-    const iconoCat = tf.categoria === "mercado" ? "🧺" : tf.categoria === "zona_comercio" ? "🛍️" : "🎪";
-    const labelCat = tf.categoria === "mercado" ? "Mercado Municipal" : tf.categoria === "zona_comercio" ? "Zona de Comercio Local" : "Tianguis";
-  
-tarjeta.innerHTML = `
+  const iconoCat = tf.categoria === "mercado" ? "🧺" : tf.categoria === "zona_comercio" ? "🛍️" : "🎪";
+  const labelCat = tf.categoria === "mercado" ? "Mercado Municipal" : tf.categoria === "zona_comercio" ? "Zona de Comercio Local" : "Tianguis";
+  const infoExtra = tf.descripcion || "Espacio de comercio local en Mérida. Próximamente agregaremos historia, recomendaciones y rutas de transporte público.";
+
+  tarjeta.innerHTML = `
     <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn" aria-label="Cerrar">✕</button>
     <div style="display:flex; align-items:center; gap:8px; padding-right:32px; flex-wrap:wrap;">
       <div class="tienda-nombre">${iconoCat} ${tf.nombre}</div>
@@ -1088,12 +1144,29 @@ tarjeta.innerHTML = `
     <div class="nota-chica" style="font-weight:600; margin-top:2px;">${labelCat}</div>
     <div class="tienda-categoria" style="margin-top:4px;">📍 ${tf.lugar}</div>
     <div class="nota-chica" style="margin-top:4px;">🗓️ ${tf.diasTexto} · ⏰ ${tf.horario}</div>
+
+    <div id="tianguis-info-extra" class="tarjeta-desc" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--borde);">
+      ${infoExtra}
+    </div>
+
+    <div class="tarjeta-acciones-fila" style="margin-top:10px;">
+      <button type="button" class="btn-tarjeta-entrar" id="btn-mas-info-tf">ℹ️ Más información</button>
+      <a class="btn-burbuja-icono btn-burbuja-maps" href="${urlMaps}" target="_blank" title="Cómo llegar en Google Maps" aria-label="Google Maps">${svgMaps}</a>
+    </div>
+
     <div style="font-weight:700; font-size:13px; margin-top:10px;">Negocios aquí hoy (${presentes.length}):</div>
-    <div style="max-height:150px; overflow-y:auto;">${listaHTML}</div>
+    <div style="max-height:140px; overflow-y:auto;">${listaHTML}</div>
     ${btnAsistenciaHTML}
   `;
 
   document.getElementById("tarjeta-cerrar-btn").onclick = cerrarTarjetaMapa;
+
+  document.getElementById("btn-mas-info-tf").onclick = () => {
+    const box = document.getElementById("tianguis-info-extra");
+    const visible = box.style.display === "block";
+    box.style.display = visible ? "none" : "block";
+    document.getElementById("btn-mas-info-tf").textContent = visible ? "ℹ️ Más información" : "▲ Ocultar información";
+  };
 
   tarjeta.querySelectorAll(".item-asistente-tianguis").forEach(btn => {
     btn.onclick = () => {
@@ -1113,7 +1186,6 @@ tarjeta.innerHTML = `
 
   tarjeta.classList.add("visible");
 }
-
 // ============================================
 // PERFIL PÚBLICO DE TIENDA (CUADRÍCULA MARKETPLACE + DETALLE ORIGINAL)
 // ============================================
