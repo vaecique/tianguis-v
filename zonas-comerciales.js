@@ -473,6 +473,40 @@ export const ZONAS_COMERCIALES = [
       [-89.5717016, 20.9649635]
     ]
   },
+
+  {
+    id: "tianguis-azcorra",
+    categoria: "tianguis",
+    nombre: "Tianguis de Azcorra",
+    lugar: "Parque Azcorra (C. 28 x 71, Col. Azcorra)",
+    dias: [3, 0],
+    diasTexto: "Miércoles y Domingo",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.6025856, 20.9525038],
+      [-89.6023027, 20.9521851],
+      [-89.6029492, 20.9516666],
+      [-89.6032366, 20.9519894],
+      [-89.6025856, 20.9525038]
+    ]
+  },
+
+  {
+    id: "tianguis-tixcacal-opichen",
+    categoria: "tianguis",
+    nombre: "Tianguis de Tixcacal Opichén",
+    lugar: "Fracc. Tixcacal Opichén (Poniente)",
+    dias: [4, 0],
+    diasTexto: "Jueves y Domingo",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.6894823, 20.9510637],
+      [-89.6886847, 20.9511729],
+      [-89.6885842, 20.950495],
+      [-89.6893839, 20.9503878],
+      [-89.6894823, 20.9510637]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
