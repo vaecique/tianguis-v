@@ -541,6 +541,23 @@ export const ZONAS_COMERCIALES = [
       [-89.5797387, 20.9490185]
     ]
   },
+
+  {
+    id: "tianguis-misne",
+    categoria: "tianguis",
+    nombre: "Tianguis de Misné",
+    lugar: "Fracc. Misné (Oriente)",
+    dias: [2, 5],
+    diasTexto: "Martes y Viernes",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.575948, 20.9546593],
+      [-89.5757705, 20.9553746],
+      [-89.5749389, 20.9552322],
+      [-89.5751396, 20.9544701],
+      [-89.575948, 20.9546593]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
