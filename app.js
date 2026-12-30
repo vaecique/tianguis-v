@@ -685,9 +685,12 @@ function inicializarMapa() {
       data: { type: "FeatureCollection", features: tianguisFeatures }
     });
 
-    mapa.addSource("tianguis-centros-src", {
+mapa.addSource("tianguis-centros-src", {
       type: "geojson",
-      data: { type: "FeatureCollection", features: tianguisCentros }
+      data: { type: "FeatureCollection", features: tianguisCentros },
+      cluster: true,
+      clusterMaxZoom: 15, // A partir de zoom 15 siempre se muestran separados
+      clusterRadius: 32   // Radio corto: solo agrupa los que realmente se enciman
     });
 
     mapa.addLayer({
@@ -710,10 +713,41 @@ function inicializarMapa() {
       }
     });
 
+    // Burbuja cuando 2 o más tianguis/mercados se enciman
+    mapa.addLayer({
+      id: "tianguis-clusters",
+      type: "circle",
+      source: "tianguis-centros-src",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": "#C1440E",
+        "circle-radius": ["step", ["get", "point_count"], 15, 5, 19, 10, 23],
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": "#FFFFFF"
+      }
+    });
+
+    mapa.addLayer({
+      id: "tianguis-cluster-count",
+      type: "symbol",
+      source: "tianguis-centros-src",
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": "{point_count_abbreviated}",
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 13
+      },
+      paint: {
+        "text-color": "#FFFFFF"
+      }
+    });
+
+    // Ícono individual (solo cuando no está agrupado)
     mapa.addLayer({
       id: "tianguis-centro-bg",
       type: "circle",
       source: "tianguis-centros-src",
+      filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-color": ["get", "color"],
         "circle-radius": 13,
@@ -726,6 +760,7 @@ function inicializarMapa() {
       id: "tianguis-centro-icono",
       type: "symbol",
       source: "tianguis-centros-src",
+      filter: ["!", ["has", "point_count"]],
       layout: {
         "icon-image": ["get", "icono"],
         "icon-size": 0.65,
@@ -737,18 +772,30 @@ function inicializarMapa() {
         "text-offset": [0, 1.7],
         "text-anchor": "top",
         "text-optional": true,
-        "text-allow-overlap": true
+        "text-allow-overlap": false
       },
       paint: {
         "text-color": ["get", "color"],
         "text-halo-color": "#FFFFFF",
-        "text-halo-width": 1.8
+        "text-halo-width": 1.8,
+        // Debajo de zoom 13.5 solo se ve el ícono; al acercarte aparece el nombre
+        "text-opacity": ["step", ["zoom"], 0, 13.5, 1]
       }
     });
 
+    // Al tocar una burbuja de zonas -> hace zoom automático para separarlas
+    mapa.on("click", "tianguis-clusters", async (e) => {
+      const f = mapa.queryRenderedFeatures(e.point, { layers: ["tianguis-clusters"] })[0];
+      if (!f) return;
+      const zoom = await mapa.getSource("tianguis-centros-src").getClusterExpansionZoom(f.properties.cluster_id);
+      mapa.easeTo({ center: f.geometry.coordinates, zoom: Math.min(zoom + 0.8, 17) });
+    });
+
     const abrirTianguisDesdeMapa = (e) => {
-      const hitsTienda = mapa.queryRenderedFeatures(e.point, { layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono"] });
-      if (hitsTienda.length) return;
+      const hitsBloqueo = mapa.queryRenderedFeatures(e.point, {
+        layers: ["clusters", "punto-tienda-bg", "punto-tienda-icono", "tianguis-clusters"]
+      });
+      if (hitsBloqueo.length) return;
 
       const hitsZona = mapa.queryRenderedFeatures(e.point, {
         layers: ["tianguis-centro-icono", "tianguis-centro-bg", "tianguis-fisicos-fill"]
@@ -854,7 +901,7 @@ function inicializarMapa() {
       const hits = mapa.queryRenderedFeatures(e.point, {
         layers: [
           "clusters", "punto-tienda-bg", "punto-tienda-icono",
-          "tianguis-fisicos-fill", "tianguis-centro-bg", "tianguis-centro-icono"
+          "tianguis-clusters", "tianguis-fisicos-fill", "tianguis-centro-bg", "tianguis-centro-icono"
         ]
       });
       if (!hits.length) cerrarTarjetaMapa();
