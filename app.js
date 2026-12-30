@@ -51,28 +51,95 @@ function fechaHoyISO() {
 const categorias = [
   { nombre: "Todas", emoji: "" },
   { nombre: "Comida y Bebida", emoji: "🌮" },
-  { nombre: "Abarrotes y Consumo Diario", emoji: "🛒" },
-  { nombre: "Tecnología y Accesorios", emoji: "📱" },
+  { nombre: "Abarrotes", emoji: "🛒" },
   { nombre: "Moda y Textiles", emoji: "👗" },
-  { nombre: "Artesanías y Arte", emoji: "🎨" },
-  { nombre: "Ferretería y Hogar", emoji: "🔧" },
-  { nombre: "Salud", emoji: "💊" },
-  { nombre: "Belleza y Cuidado Personal", emoji: "💇" },
-  { nombre: "Oficios y Reparaciones", emoji: "🛠️" },
-  { nombre: "Servicios Generales", emoji: "📦" }
+  { nombre: "Tecnología", emoji: "📱" },
+  { nombre: "Belleza", emoji: "💄" },
+  { nombre: "Hogar y Ferretería", emoji: "🔧" },
+  { nombre: "Artesanías y Bazares", emoji: "🎨" },
+  { nombre: "Salud y Mascotas", emoji: "💊" },
+  { nombre: "Oficios", emoji: "🛠️" },
+  { nombre: "Servicios", emoji: "📦" },
+  { nombre: "Reciclaje y Eco", emoji: "♻️" }
 ];
 
 const subcategoriasPorCategoria = {
-  "Comida y Bebida": ["Cocinas y Fondas", "Antojitos/Tacos", "Frutas y Verduras", "Panadería y Postres", "Cafeterías", "Comida Casera"],
-  "Abarrotes y Consumo Diario": ["Abarrotes y Tienditas", "Agua Purificada", "Artículos de Limpieza"],
-  "Tecnología y Accesorios": ["Accesorios de Celular", "Reparación de Equipos", "Gadgets y Audio"],
-  "Moda y Textiles": ["Ropa de Segunda Mano (paca)", "Prendas Regionales", "Ropa Nueva", "Calzado", "Bolsos y Mochilas"],
-  "Artesanías y Arte": ["Hecho a Mano", "Fotografía y Video", "Diseño"],
-  "Ferretería y Hogar": ["Ferretería/Tlapalería", "Viveros y Plantas", "Material Eléctrico"],
-  "Salud": ["Farmacias", "Veterinarias", "Consultorios"],
-  "Belleza y Cuidado Personal": ["Salón de Belleza", "Barbería", "Spa y Uñas"],
-  "Oficios y Reparaciones": ["Plomería", "Electricidad", "Mecánica Motriz", "Carpintería", "Limpieza"],
-  "Servicios Generales": ["Mensajería y Paquetería", "Lavandería", "Profesionales"]
+  "Comida y Bebida": [
+    "Antojitos y Tacos",
+    "Cocinas y Comida Casera",
+    "Panadería y Postres",
+    "Botanas y Snacks",
+    "Cafeterías y Bebidas",
+    "Frutas y Verduras"
+  ],
+  "Abarrotes": [
+    "Abarrotes y Tienditas",
+    "Carnes, Pollo y Pescado",
+    "Tortillerías y Molinos",
+    "Agua Purificada",
+    "Artículos de Limpieza"
+  ],
+  "Moda y Textiles": [
+    "Ropa de Paca / Segunda Mano",
+    "Ropa Nueva",
+    "Prendas Regionales",
+    "Calzado",
+    "Bolsos y Mochilas",
+    "Joyería y Bisutería"
+  ],
+  "Tecnología": [
+    "Accesorios de Celular",
+    "Reparación de Equipos",
+    "Gadgets y Audio",
+    "Computación y Videojuegos"
+  ],
+  "Belleza": [
+    "Maquillaje y Cosméticos",
+    "Perfumería",
+    "Salón de Belleza",
+    "Barbería",
+    "Spa y Uñas"
+  ],
+  "Hogar y Ferretería": [
+    "Artículos de Hogar y Cocina",
+    "Ferretería y Tlapalería",
+    "Viveros y Plantas",
+    "Material Eléctrico"
+  ],
+  "Artesanías y Bazares": [
+    "Bazares y Colectivos",
+    "Hecho a Mano",
+    "Regalos y Detalles",
+    "Arte y Decoración",
+    "Piñatas y Fiestas"
+  ],
+  "Salud y Mascotas": [
+    "Farmacias",
+    "Consultorios",
+    "Veterinarias",
+    "Alimento y Accesorios Mascotas"
+  ],
+  "Oficios": [
+    "Climas y Refrigeración",
+    "Plomería",
+    "Electricidad",
+    "Mecánica (Autos y Motos)",
+    "Carpintería y Herrería",
+    "Limpieza"
+  ],
+  "Servicios": [
+    "Mensajería y Paquetería",
+    "Lavandería",
+    "Fotografía, Video y Diseño",
+    "Clases y Asesorías",
+    "Servicios Profesionales"
+  ],
+  "Reciclaje y Eco": [
+    "Acopio de PET y Reciclables",
+    "Electrónicos y Pilas",
+    "Composta y Orgánicos",
+    "Productos Ecológicos / Granel"
+  ]
 };
 
 // ============================================
