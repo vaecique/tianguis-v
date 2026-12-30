@@ -524,6 +524,23 @@ export const ZONAS_COMERCIALES = [
       [-89.5852433, 20.9537469]
     ]
   },
+
+  {
+    id: "tianguis-vergel-3-ctm",
+    categoria: "tianguis",
+    nombre: "Tianguis Vergel III (CTM)",
+    lugar: "Fracc. Vergel III / CTM (Oriente)",
+    dias: [5, 0],
+    diasTexto: "Viernes y Domingo",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.5797387, 20.9490185],
+      [-89.5791249, 20.949032],
+      [-89.5793797, 20.9481923],
+      [-89.5797147, 20.9482686],
+      [-89.5797387, 20.9490185]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
