@@ -507,6 +507,23 @@ export const ZONAS_COMERCIALES = [
       [-89.6894823, 20.9510637]
     ]
   },
+
+  {
+    id: "tianguis-vergel-2-amistad",
+    categoria: "tianguis",
+    nombre: "Tianguis Vergel II (La Amistad)",
+    lugar: "Parque La Amistad, Fracc. Vergel II (Oriente)",
+    dias: [4, 0],
+    diasTexto: "Jueves y Domingo",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.5852433, 20.9537469],
+      [-89.5852932, 20.9544539],
+      [-89.5843127, 20.9545005],
+      [-89.5842728, 20.9537837],
+      [-89.5852433, 20.9537469]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
