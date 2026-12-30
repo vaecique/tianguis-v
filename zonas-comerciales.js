@@ -456,6 +456,23 @@ export const ZONAS_COMERCIALES = [
       [-89.6086405, 20.9482581]
     ]
   },
+
+  {
+    id: "tianguis-amalia-solorzano",
+    categoria: "tianguis",
+    nombre: "Tianguis de Amalia Solórzano",
+    lugar: "Col. Amalia Solórzano (Oriente)",
+    dias: [2, 5],
+    diasTexto: "Martes y Viernes",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.5717016, 20.9649635],
+      [-89.5711927, 20.9648924],
+      [-89.5713282, 20.9638918],
+      [-89.5718415, 20.9639548],
+      [-89.5717016, 20.9649635]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
