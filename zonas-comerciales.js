@@ -635,6 +635,23 @@ export const ZONAS_COMERCIALES = [
       [-89.575074, 20.9836299]
     ]
   },
+
+  {
+    id: "tianguis-juan-pablo-ii-nora-quintana",
+    categoria: "tianguis",
+    nombre: "Tianguis Juan Pablo II - Nora Quintana",
+    lugar: "Fracc. Juan Pablo II / Nora Quintana (Poniente)",
+    dias: [3, 6],
+    diasTexto: "Miércoles y Sábado",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.6757724, 20.9814919],
+      [-89.6758797, 20.9808049],
+      [-89.6765286, 20.9809003],
+      [-89.6763497, 20.9815778],
+      [-89.6757724, 20.9814919]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
