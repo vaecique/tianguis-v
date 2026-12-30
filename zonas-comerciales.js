@@ -652,6 +652,22 @@ export const ZONAS_COMERCIALES = [
       [-89.6757724, 20.9814919]
     ]
   },
+
+  {
+    id: "tianguis-juan-pablo-ii-cardenales",
+    categoria: "tianguis",
+    nombre: "Tianguis Juan Pablo II (Cardenales)",
+    lugar: "Fracc. Juan Pablo II, zona Cardenales (Poniente)",
+    dias: [2, 5],
+    diasTexto: "Martes y Viernes",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.6828342, 20.9744268],
+      [-89.6825725, 20.9753844],
+      [-89.6834151, 20.9749255],
+      [-89.6828342, 20.9744268]
+    ]
+  },
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
