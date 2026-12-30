@@ -22,7 +22,7 @@ export const ZONAS_COMERCIALES = [
       [-89.7176437, 21.005574]
     ]
   },
-  
+
   {
     id: "tianguis-san-roque",
     categoria: "tianguis",
@@ -69,7 +69,7 @@ export const ZONAS_COMERCIALES = [
       [-89.6578729, 20.9701708]
     ]
   },
-  
+
   {
     id: "tianguis-fco-montejo-capilla",
     categoria: "tianguis",
@@ -243,27 +243,32 @@ export const ZONAS_COMERCIALES = [
   },
 
   {
-    id: "tianguis-chenku",
+    id: "tianguis-bojorquez",
     categoria: "tianguis",
-    nombre: "Tianguis de Chenkú",
-    lugar: "C. 19 x 36 y 38, Fracc. Chenkú (Norponiente)",
-    dias: [2, 5],
-    diasTexto: "Martes y Viernes",
-    horario: "17:30 – 22:30",
+    nombre: "Tianguis de Bojórquez",
+    lugar: "C. 104 x 59-J y 59-H, Col. Bojórquez (Poniente)",
+    dias: [1, 4],
+    diasTexto: "Lunes (noche) y Jueves (mañana)",
+    horario: "Lun: 17:30 – 22:30 | Jue: 07:00 – 13:00",
     coords: [
-      [-89.6513146, 21.0099408],
-      [-89.6505035, 21.0092346],
-      [-89.6510898, 21.0086285],
-      [-89.6513167, 21.0088129],
-      [-89.65122, 21.0089208],
-      [-89.6511423, 21.0090444],
-      [-89.6511003, 21.0091621],
-      [-89.6510877, 21.0092837],
-      [-89.6511255, 21.0094367],
-      [-89.6511927, 21.0095956],
-      [-89.651281, 21.0097309],
-      [-89.6513903, 21.0098604],
-      [-89.6513146, 21.0099408]
+      [-89.649809, 20.977496],
+      [-89.6515579, 20.9776168],
+      [-89.6516669, 20.9758519],
+      [-89.6499202, 20.9757352],
+      [-89.649809, 20.977496]
+    ],
+    huecos: [
+      [
+        [-89.6498355, 20.9774774],
+        [-89.6498757, 20.976853],
+        [-89.6504205, 20.976868],
+        [-89.650422, 20.9765739],
+        [-89.6499015, 20.9765605],
+        [-89.6499509, 20.975765],
+        [-89.6516358, 20.9758817],
+        [-89.6515327, 20.9775877],
+        [-89.6498355, 20.9774774]
+      ]
     ]
   },
 
@@ -319,57 +324,6 @@ export const ZONAS_COMERCIALES = [
   },
 
   {
-    id: "tianguis-chenku",
-    categoria: "tianguis",
-    nombre: "Tianguis de Chenkú",
-    lugar: "C. 19 x 36 y 38, Fracc. Chenkú (Norponiente)",
-    dias: [2, 5],
-    diasTexto: "Martes y Viernes",
-    horario: "17:30 – 22:30",
-    coords: [
-      [-89.6513146, 21.0099408],
-      [-89.6505035, 21.0092346],
-      [-89.6510898, 21.0086285],
-      [-89.6513167, 21.0088129],
-      [-89.65122, 21.0089208],
-      [-89.6511423, 21.0090444],
-      [-89.6511003, 21.0091621],
-      [-89.6510877, 21.0092837],
-      [-89.6511255, 21.0094367],
-      [-89.6511927, 21.0095956],
-      [-89.651281, 21.0097309],
-      [-89.6513903, 21.0098604],
-      [-89.6513146, 21.0099408]
-    ]
-  },
-
-  {
-    id: "tianguis-santa-rosa",
-    categoria: "tianguis",
-    nombre: "Tianguis de Santa Rosa",
-    lugar: "C. 97 x 46 y 46-A, Col. Santa Rosa (Sur)",
-    dias: [3],
-    diasTexto: "Miércoles",
-    horario: "07:00 – 13:00",
-    coords: [
-      [-89.6177815, 20.9467631],
-      [-89.6178347, 20.946732],
-      [-89.6173851, 20.945946],
-      [-89.6169067, 20.9462005],
-      [-89.6169908, 20.9463225],
-      [-89.617079, 20.9462735],
-      [-89.6171865, 20.9462122],
-      [-89.6172522, 20.9461809],
-      [-89.6173286, 20.9461776],
-      [-89.6173979, 20.9462033],
-      [-89.6174552, 20.9462479],
-      [-89.6175089, 20.9462981],
-      [-89.6175556, 20.9463659],
-      [-89.6177815, 20.9467631]
-    ]
-  },
-
-  {
     id: "tianguis-mulsay-caimede",
     categoria: "tianguis",
     nombre: "Tianguis de Mulsay / Caimede",
@@ -410,6 +364,32 @@ export const ZONAS_COMERCIALES = [
         [-89.6604737, 20.9597902],
         [-89.6604302, 20.9597524]
       ]
+    ]
+  },
+
+  {
+    id: "tianguis-santa-rosa",
+    categoria: "tianguis",
+    nombre: "Tianguis de Santa Rosa",
+    lugar: "C. 97 x 46 y 46-A, Col. Santa Rosa (Sur)",
+    dias: [3],
+    diasTexto: "Miércoles",
+    horario: "07:00 – 13:00",
+    coords: [
+      [-89.6177815, 20.9467631],
+      [-89.6178347, 20.946732],
+      [-89.6173851, 20.945946],
+      [-89.6169067, 20.9462005],
+      [-89.6169908, 20.9463225],
+      [-89.617079, 20.9462735],
+      [-89.6171865, 20.9462122],
+      [-89.6172522, 20.9461809],
+      [-89.6173286, 20.9461776],
+      [-89.6173979, 20.9462033],
+      [-89.6174552, 20.9462479],
+      [-89.6175089, 20.9462981],
+      [-89.6175556, 20.9463659],
+      [-89.6177815, 20.9467631]
     ]
   },
 
@@ -543,6 +523,23 @@ export const ZONAS_COMERCIALES = [
   },
 
   {
+    id: "tianguis-arbolada-san-antonio-xluch-3",
+    categoria: "tianguis",
+    nombre: "Tianguis La Arbolada (San Antonio Xluch III)",
+    lugar: "Col. San Antonio Xluch III (Sur)",
+    dias: [6, 0],
+    diasTexto: "Sábado y Domingo",
+    horario: "17:30 – 22:30",
+    coords: [
+      [-89.6500134, 20.9004978],
+      [-89.6501691, 20.8996449],
+      [-89.6507071, 20.9000219],
+      [-89.6503691, 20.9008029],
+      [-89.6500134, 20.9004978]
+    ]
+  },
+
+  {
     id: "tianguis-misne",
     categoria: "tianguis",
     nombre: "Tianguis de Misné",
@@ -668,6 +665,7 @@ export const ZONAS_COMERCIALES = [
       [-89.6828342, 20.9744268]
     ]
   },
+
   // ============================================
   // MERCADOS MUNICIPALES
   // ============================================
