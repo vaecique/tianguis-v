@@ -745,11 +745,21 @@ function registrarEmojisEnMapa(mapaInstancia) {
 
 function inicializarMapa() {
   const lngs = ZONA_CAUCEL_COORDS.map(c => c[0]), lats = ZONA_CAUCEL_COORDS.map(c => c[1]);
+  const vistaInicial = ubicacionUsuario
+    ? {
+        center: [ubicacionUsuario.lng, ubicacionUsuario.lat],
+        zoom: ZOOM_MAPA_INICIAL
+      }
+    : {
+        bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+        fitBoundsOptions: { padding: 30 }
+      };
+  if (ubicacionUsuario) mapaYaCentradoEnUsuario = true;
+
   mapa = new maplibregl.Map({
     container: "mapa-contenedor",
     style: "https://tiles.openfreemap.org/styles/liberty",
-    bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-    fitBoundsOptions: { padding: 30 }
+    ...vistaInicial
   });
 
   mapa.on("load", () => {
