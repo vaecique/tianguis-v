@@ -668,6 +668,7 @@ function coincideAproximado(textoOriginal, consultaOriginal) {
 
 function obtenerTiendasFiltradas() {
   const favs = new Set(perfilUsuario?.favoritos || []);
+  const idsLista = listaActiva ? new Set(listaActiva.tiendaIds || []) : null;
   const q = textoBusqueda.trim();
   const origenCot = obtenerPuntoCotizacion();
   return tiendas
@@ -678,7 +679,6 @@ function obtenerTiendasFiltradas() {
     })
     .filter(t => !idsLista || idsLista.has(t.id))
     .filter(t => idsLista || !soloFavoritos || t.esFavorito)
-    .filter(t => !soloFavoritos || t.esFavorito)
     .filter(t => categoriaActiva === "Todas" || (t.categorias || []).includes(categoriaActiva))
     .filter(t => subcategoriaActiva === "Todas" || (t.subcategorias || []).includes(subcategoriaActiva))
     .filter(t => {
