@@ -11,7 +11,8 @@ import {
   updatePassword
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  collection, doc, getDoc, setDoc, updateDoc,
+  collection, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
+  query, orderBy, limit, increment,
   onSnapshot, arrayUnion, arrayRemove, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
