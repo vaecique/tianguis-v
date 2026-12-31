@@ -1276,8 +1276,14 @@ function mostrarTarjetaTianguis(tf) {
   const iconoCat = tf.categoria === "mercado" ? "🧺" : tf.categoria === "zona_comercio" ? "🛍️" : "🎪";
   const labelCat = tf.categoria === "mercado" ? "Mercado Municipal" : tf.categoria === "zona_comercio" ? "Zona de Comercio Local" : "Tianguis";
   const infoExtra = tf.descripcion || "Espacio de comercio local en Mérida. Próximamente agregaremos historia, recomendaciones y rutas de transporte público.";
+  const conteoCache = conteoTipsCache[tf.id];
+  const textoBtnTips = conteoCache !== undefined  ? `💬 Recomendaciones (${conteoCache})`  : "💬 Recomendaciones de la comunidad";
 
+  
   tarjeta.innerHTML = `
+   <button type="button" class="btn-secundario" id="btn-abrir-tips-tf" style="width:100%; margin-top:8px;">
+      ${textoBtnTips}
+    </button>
     <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn" aria-label="Cerrar">✕</button>
     <div style="display:flex; align-items:center; gap:8px; padding-right:32px; flex-wrap:wrap;">
       <div class="tienda-nombre">${iconoCat} ${tf.nombre}</div>
@@ -1297,11 +1303,6 @@ function mostrarTarjetaTianguis(tf) {
       <button type="button" class="btn-tarjeta-entrar" id="btn-mas-info-tf">ℹ️ Más información</button>
       <a class="btn-burbuja-icono btn-burbuja-maps" href="${urlMaps}" target="_blank" title="Cómo llegar en Google Maps" aria-label="Google Maps">${svgMaps}</a>
     </div>
-
-   const conteoCache = conteoTipsCache[tf.id];
-   const textoBtnTips = conteoCache !== undefined
-    ? `💬 Recomendaciones (${conteoCache})`
-    : "💬 Recomendaciones de la comunidad";
 
     <div style="font-weight:700; font-size:13px; margin-top:10px;">Negocios aquí hoy (${presentes.length}):</div>
     <div style="max-height:140px; overflow-y:auto;">${listaHTML}</div>
