@@ -20,6 +20,8 @@ import {
 // ============================================
 const LAT_DEFAULT = 21.00728;
 const LNG_DEFAULT = -89.70592;
+const ZOOM_MAPA_INICIAL = 10.8; // Usa 10.3 para igualar la captura o 11.2 si lo quieres más cerca
+let mapaYaCentradoEnUsuario = false;
 const DIAS_SEMANA = [
   { key: "lunes", label: "Lunes" }, { key: "martes", label: "Martes" },
   { key: "miercoles", label: "Miércoles" }, { key: "jueves", label: "Jueves" },
