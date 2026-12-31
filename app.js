@@ -166,7 +166,13 @@ let textoBusqueda = "";
 let soloFavoritos = false;
 let modoLista = "negocios";     // "negocios" | "zonas"
 let filtroZonaActivo = "todos"; // "todos" | "hoy" | "tianguis" | "mercado" | "zona_comercio"
-
+// Estado recomendaciones por zona
+let zonaTipsActual = null;
+let unsubTips = null;
+let tipsActuales = [];
+let ordenTipsActual = "relevantes"; // "relevantes" | "recientes"
+let tagTipSeleccionado = "";
+const conteoTipsCache = {};
 
 let mapa = null;
 let negocioSeleccionadoEnMapa = null;
