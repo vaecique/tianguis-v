@@ -2977,7 +2977,10 @@ document.getElementById("btn-eliminar-lista").onclick = async () => {
   }
 };
 
-document.getElementById("btn-volver-listas").onclick = () => mostrarVista("principal");
+document.getElementById("btn-volver-listas").onclick = () => {
+  if (usuarioActual) mostrarSubVistaCuenta("hub");
+  mostrarVista("cuenta", null, { esRegreso: true });
+};
 document.getElementById("btn-abrir-crear-lista").onclick = () => abrirModalEditarLista(null);
 document.getElementById("btn-cerrar-guardar-lista").onclick = () => {
   document.getElementById("modal-guardar-en-lista").style.display = "none";
