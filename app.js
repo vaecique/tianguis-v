@@ -1790,29 +1790,6 @@ document.getElementById("btn-cambiar-pass").onclick = async () => {
   }
 };
 
-// Restaurar pantalla exacta tras recarga accidental
-let vistaRestaurada = false;
-function intentarRestaurarVista() {
-  if (vistaRestaurada) return;
-  const raw = sessionStorage.getItem("tianguis_vista");
-  if (!raw) return;
-  const { nombre, tiendaId } = JSON.parse(raw);
-
-  if (nombre === "cuenta") {
-    vistaRestaurada = true;
-    mostrarVista("cuenta");
-  } else if (nombre === "vendedor" && usuarioActual) {
-    vistaRestaurada = true;
-    abrirVistaVendedor().then(() => {
-      const tab = sessionStorage.getItem("tianguis_vtab");
-      if (tab && !esRegistroNuevo) cambiarTabVendedor(tab);
-    });
-  } else if (nombre === "perfil" && tiendaId && tiendas.length) {
-    const t = obtenerTiendasFiltradas().find(x => x.id === tiendaId);
-    if (t) { vistaRestaurada = true; abrirPerfilTienda(t); }
-  }
-}
-
 document.getElementById("menu-btn-repartidor").onclick = () => {
   cerrarMenu();
   window.location.href = "https://tianguis-envios.vercel.app/";
