@@ -435,6 +435,12 @@ onAuthStateChanged(auth, async (user) => {
     btnMenuVendedor.textContent = perfilUsuario.roles?.vendedor ? "🏪 Mi tienda" : "🚀 Quiero vender";
     document.getElementById("menu-btn-repartidor").style.display = perfilUsuario.roles?.repartidor ? "block" : "none";
     actualizarContadorFavoritos();
+    cargarMisListas();
+    if (listaPendienteId) {
+      const idRetry = listaPendienteId;
+      listaPendienteId = null;
+      cargarListaPorId(idRetry);
+    }
   } else {
     perfilUsuario = null;
     document.getElementById("btn-mi-cuenta").textContent = "👤 Mi perfil";
@@ -443,6 +449,8 @@ onAuthStateChanged(auth, async (user) => {
     btnMenuVendedor.textContent = "🚀 Quiero vender";
     document.getElementById("menu-btn-repartidor").style.display = "none";
     document.getElementById("menu-contador-favoritos").textContent = "";
+    misListas = [];
+    if (listaActiva && !listaActiva.publica) salirDeListaActiva();
   }
 
   
