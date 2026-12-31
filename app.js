@@ -2982,7 +2982,6 @@ document.getElementById("btn-eliminar-lista").onclick = async () => {
   }
 };
 
-document.getElementById("menu-btn-listas").onclick = () => { cerrarMenu(); abrirVistaListas(); };
 document.getElementById("btn-volver-listas").onclick = () => mostrarVista("principal");
 document.getElementById("btn-abrir-crear-lista").onclick = () => abrirModalEditarLista(null);
 document.getElementById("btn-cerrar-guardar-lista").onclick = () => {
