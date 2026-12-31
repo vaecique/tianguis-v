@@ -741,7 +741,15 @@ function crearCardZona(z) {
       </div>
     </div>
   `;
-  card.onclick = () => {
+   card.onclick = () => {
+    if (document.body.classList.contains("modo-busqueda")) {
+      vistaAntesDeBuscar = null;
+      document.body.classList.remove("modo-busqueda");
+      inputBusqueda.setAttribute("readonly", true);
+      inputBusqueda.blur();
+      inputBusqueda.value = "";
+      textoBusqueda = "";
+    }
     cambiarVistaListaMapa("mapa");
     setTimeout(() => {
       mapa?.flyTo({ center: [z.centro.lng, z.centro.lat], zoom: 15.5 });
