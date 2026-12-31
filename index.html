@@ -490,6 +490,50 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL RECOMENDACIONES DE TIANGUIS / MERCADO -->
+  <div id="modal-zona-tips" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja tips-caja">
+      <div class="tips-header">
+        <div style="min-width:0; flex:1;">
+          <h3 id="tips-titulo" class="tips-titulo">💬 Recomendaciones</h3>
+          <div id="tips-subtitulo" class="nota-chica">0 recomendaciones</div>
+        </div>
+        <button type="button" id="btn-cerrar-tips" class="tarjeta-cerrar" style="position:static; flex-shrink:0;" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="tips-sort-row">
+        <button type="button" class="pill-sub activa" data-orden="relevantes">🔥 Relevantes</button>
+        <button type="button" class="pill-sub" data-orden="recientes">🕒 Recientes</button>
+      </div>
+
+      <div id="tips-lista" class="tips-lista"></div>
+
+      <!-- Prompt para invitados -->
+      <div id="tips-invitado-box" class="tips-composer" style="display:none;">
+        <button type="button" id="btn-tips-ir-login" class="btn-guardar" style="margin-top:0;">
+          Inicia sesión para recomendar o dar corazón
+        </button>
+      </div>
+
+      <!-- Formulario para usuarios con sesión -->
+      <div id="tips-form-box" class="tips-composer" style="display:none;">
+        <div class="tips-tag-row" id="tips-tag-selector">
+          <button type="button" class="pill-sub tip-tag-btn" data-tag="Comida">🍔 Comida</button>
+          <button type="button" class="pill-sub tip-tag-btn" data-tag="Ropa y Paca">👕 Ropa/Paca</button>
+          <button type="button" class="pill-sub tip-tag-btn" data-tag="Acceso">🚗 Acceso</button>
+          <button type="button" class="pill-sub tip-tag-btn" data-tag="Tip">💡 Tip</button>
+        </div>
+        <textarea id="tips-input-texto" class="campo tips-textarea" maxlength="240"
+          placeholder="Comparte un tip útil (ej. llega antes de las 9, dónde estacionar, qué puesto vale la pena)..."></textarea>
+        <div class="tips-form-footer">
+          <span id="tips-char-count" class="nota-chica">0/240</span>
+          <button type="button" id="btn-publicar-tip" class="btn-guardar tips-btn-publicar">Publicar</button>
+        </div>
+        <div id="tips-feedback" class="nota-chica" style="display:none; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
   
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script type="module" src="app.js"></script>
