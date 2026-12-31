@@ -47,6 +47,17 @@
       <button type="button" id="btn-vista-mapa" class="activo">🗺️ Mapa</button>
       <button type="button" id="btn-vista-lista">📋 Lista</button>
     </div>
+     
+  <div class="selector-lista-wrap" id="selector-contenido-lista" style="display:none;">
+    <button type="button" class="tab-contenido-lista activa" data-modo="negocios">🏪 Negocios</button>
+    <button type="button" class="tab-contenido-lista" data-modo="zonas">🎪 Tianguis y mercados</button>
+  </div>
+
+  <div class="categorias" id="categorias"></div>
+  <div class="subcategorias" id="subcategorias"></div>
+  <div class="categorias" id="filtros-zonas" style="display:none;">
+  </div>
+     
     <div class="buscador-inline" id="buscador-inline">
       <button type="button" class="burbuja-buscar" id="btn-buscar" aria-label="Buscar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
