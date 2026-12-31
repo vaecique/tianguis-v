@@ -179,6 +179,14 @@ let listaActiva = null;
 let listaPendienteId = null;
 let tiendaParaGuardarEnLista = null;
 let listaEnEdicion = null;
+// Navegación / barra inferior
+let vistaActual = "principal";
+let modoPrincipalActual = "mapa"; // "mapa" | "lista"
+let tiendaPerfilActual = null;
+let origenChat = null;    // { nombre, tienda }
+let origenPedidos = null; // { nombre, tienda }
+let productoDetalleActual = null;
+let vistaAntesDeBuscar = null;
 let mapa = null;
 let negocioSeleccionadoEnMapa = null;
 
