@@ -876,6 +876,8 @@ mapa.addSource("tianguis-centros-src", {
       source: "tianguis-centros-src",
       filter: ["has", "point_count"],
       layout: {
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
         "text-field": "{point_count_abbreviated}",
         "text-font": ["Noto Sans Regular"],
         "text-size": 13
@@ -905,6 +907,7 @@ mapa.addSource("tianguis-centros-src", {
       source: "tianguis-centros-src",
       filter: ["!", ["has", "point_count"]],
       layout: {
+        "text-field": ["step", ["zoom"], "", 13.5, ["get", "nombre"]],
         "icon-image": ["get", "icono"],
         "icon-size": 0.65,
         "icon-allow-overlap": true,
