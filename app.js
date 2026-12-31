@@ -269,7 +269,7 @@ function textoCategorias(t) {
 }
 
 function mostrarVista(nombre, tiendaId = null) {
-  ["principal", "perfil", "vendedor", "cuenta", "pedidos", "chat" "listas"].forEach(v => {
+  ["principal", "perfil", "vendedor", "cuenta", "pedidos", "chat", "listas"].forEach(v => {
     const el = document.getElementById(`vista-${v}`);
     if (!el) return;
     el.style.display = v === nombre ? (v === "chat" ? "flex" : "block") : "none";
