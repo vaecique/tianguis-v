@@ -801,7 +801,15 @@ function dibujarTiendas() {
     const zonasEncontradas = obtenerZonasFiltradas({ soloPorBusqueda: true });
 
     if (!lista.length && !zonasEncontradas.length) {
-      cont.innerHTML = `<div class="sin-resultados">${soloFavoritos ? "Aún no tienes tiendas en favoritos." : "No encontramos tiendas ni tianguis con ese filtro."}</div>`;
+      let msgVacio = "No encontramos tiendas ni tianguis con ese filtro.";
+      if (listaActiva) {
+        msgVacio = !(listaActiva.tiendaIds || []).length
+          ? "Esta lista aún no tiene negocios agregados."
+          : "Ningún negocio de esta lista coincide con el filtro actual.";
+      } else if (soloFavoritos) {
+        msgVacio = "Aún no tienes tiendas en favoritos.";
+      }
+      cont.innerHTML = `<div class="sin-resultados">${msgVacio}</div>`;
     } else {
       const ahora = Date.now();
       lista.forEach(t => {
