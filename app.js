@@ -276,17 +276,97 @@ function textoCategorias(t) {
   return cats.map((cat, i) => `${emojiDeCategoria(cat)} ${cat}${subs[i] ? " · " + subs[i] : ""}`).join(" / ");
 }
 
-function mostrarVista(nombre, tiendaId = null) {
+function actualizarNavInferior(nombreVista) {
+  const nav = document.getElementById("nav-inferior");
+  if (!nav) return;
+
+  const ocultar = nombreVista === "chat" || nombreVista === "vendedor";
+  document.body.classList.toggle("ocultar-nav", ocultar);
+
+  let idx = 0;
+  if (document.body.classList.contains("modo-busqueda")) {
+    idx = 2; // Buscar
+  } else if (nombreVista === "pedidos") {
+    idx = 3; // Mensajes
+  } else if (nombreVista === "cuenta" || nombreVista === "listas") {
+    idx = 4; // Perfil
+  } else {
+    idx = modoPrincipalActual === "lista" ? 1 : 0;
+  }
+
+  nav.style.setProperty("--nav-index", idx);
+  nav.querySelectorAll(".nav-btn").forEach((btn, i) => {
+    btn.classList.toggle("activo", i === idx);
+  });
+}
+
+function mostrarSubVistaCuenta(panel = "hub") {
+  const hub = document.getElementById("cuenta-menu-hub");
+  const datos = document.getElementById("cuenta-sub-datos");
+  const btnVolver = document.getElementById("btn-volver-cuenta");
+  if (!hub || !datos) return;
+  const enDatos = panel === "datos";
+  hub.style.display = enDatos ? "none" : "block";
+  datos.style.display = enDatos ? "block" : "none";
+  if (btnVolver) btnVolver.style.display = enDatos ? "none" : "inline-flex";
+}
+
+function mostrarVista(nombre, tiendaId = null, opciones = {}) {
+  if (!opciones.esRegreso) {
+    if (nombre === "chat" && vistaActual !== "chat") {
+      origenChat = {
+        nombre: vistaActual,
+        tienda: vistaActual === "perfil" ? tiendaPerfilActual : null
+      };
+    } else if (nombre === "pedidos" && vistaActual !== "pedidos" && vistaActual !== "chat") {
+      origenPedidos = {
+        nombre: vistaActual,
+        tienda: vistaActual === "perfil" ? tiendaPerfilActual : null
+      };
+    }
+  }
+
   ["principal", "perfil", "vendedor", "cuenta", "pedidos", "chat", "listas"].forEach(v => {
     const el = document.getElementById(`vista-${v}`);
     if (!el) return;
     el.style.display = v === nombre ? (v === "chat" ? "flex" : "block") : "none";
   });
-  const enModoMapa = nombre === "principal" && document.getElementById("mapa-contenedor").style.display === "block";
+
+  vistaActual = nombre;
+  const enModoMapa = nombre === "principal" && modoPrincipalActual === "mapa";
   document.body.classList.toggle("modo-mapa", enModoMapa);
+  actualizarNavInferior(nombre);
   sessionStorage.setItem("tianguis_vista", JSON.stringify({ nombre, tiendaId }));
   window.scrollTo(0, 0);
 }
+
+function volverDesdeChat() {
+  if (origenChat?.nombre === "perfil" && origenChat.tienda) {
+    abrirPerfilTienda(origenChat.tienda, { esRegreso: true });
+    return;
+  }
+  if (origenChat?.nombre === "pedidos") {
+    abrirListaPedidos();
+    return;
+  }
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa(modoPrincipalActual);
+}
+window.tianguisVolverDesdeChat = volverDesdeChat;
+
+function volverDesdePedidos() {
+  if (origenPedidos?.nombre === "perfil" && origenPedidos.tienda) {
+    abrirPerfilTienda(origenPedidos.tienda, { esRegreso: true });
+    return;
+  }
+  if (origenPedidos?.nombre === "cuenta" || origenPedidos?.nombre === "listas") {
+    mostrarVista(origenPedidos.nombre, null, { esRegreso: true });
+    return;
+  }
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa(modoPrincipalActual);
+}
+window.tianguisVolverDesdePedidos = volverDesdePedidos;
 
 // Comprime conservando la relación de aspecto ORIGINAL (vertical, horizontal o cuadrada)
 function comprimirImagenOriginal(archivo, maxLado = 720, calidad = 0.72) {
