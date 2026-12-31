@@ -74,7 +74,7 @@ document.getElementById("btn-volver-chat").onclick = () => {
 // ============================================
 // ABRIR O CREAR CHAT DESDE UNA TIENDA
 // ============================================
-export async function abrirChatConTienda(tienda) {
+export async function abrirChatConTienda(tienda, mensajePrefill = "") {
   const user = _getUsuario();
   const perfil = _getPerfil();
   if (!user) { _mostrarVista("cuenta"); return; }
