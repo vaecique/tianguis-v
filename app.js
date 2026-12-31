@@ -157,7 +157,6 @@ let textoBusqueda = "";
 let soloFavoritos = false;
 
 let mapa = null;
-let marcadoresActuales = [];
 let negocioSeleccionadoEnMapa = null;
 
 // Estado vendedor
