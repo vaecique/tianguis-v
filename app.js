@@ -1730,8 +1730,12 @@ document.getElementById("btn-confirmar-vender").onclick = () => { document.getEl
 
 document.getElementById("menu-btn-favoritos").onclick = () => {
   cerrarMenu(); if (!usuarioActual) { mostrarVista("cuenta"); return; }
-  soloFavoritos = true; mostrarVista("principal"); cambiarVistaListaMapa("lista"); dibujarTiendas();
+  soloFavoritos = true;
+  modoLista = "negocios";
+  mostrarVista("principal");
+  cambiarVistaListaMapa("lista");
 };
+
 document.getElementById("menu-btn-ayuda").onclick = () => {
   cerrarMenu();
   alert("Tarifa de envío Tianguis:\nBase $16 MXN, luego $7 MXN por kilómetro (+$1).\nBici: hasta 4 km · Moto: hasta 40 km.");
@@ -1766,7 +1770,17 @@ document.getElementById("btn-buscar").onclick = () => {
 document.getElementById("btn-cerrar-busqueda").onclick = cerrarBusqueda;
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
+document.querySelectorAll("#selector-contenido-lista .tab-contenido-lista").forEach(btn => {
+  btn.onclick = () => {
+    soloFavoritos = false;
+    modoLista = btn.dataset.modo;
+    sincronizarControlesVista();
+    dibujarTiendas();
+  };
+});
+
 dibujarCategorias();
+dibujarFiltrosZonas();
 cambiarVistaListaMapa("mapa");
 
 initChat({
