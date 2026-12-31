@@ -1317,7 +1317,7 @@ function mostrarTarjetaTianguis(tf) {
     box.style.display = visible ? "none" : "block";
     document.getElementById("btn-mas-info-tf").textContent = visible ? "ℹ️ Más información" : "▲ Ocultar información";
   };
-
+  document.getElementById("btn-abrir-tips-tf").onclick = () => abrirModalZonaTips(tf);
   tarjeta.querySelectorAll(".item-asistente-tianguis").forEach(btn => {
     btn.onclick = () => {
       const t = presentes.find(x => x.id === btn.dataset.id);
