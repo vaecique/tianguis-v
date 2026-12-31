@@ -980,7 +980,7 @@ mapa.addSource("tianguis-centros-src", {
       }
     });
 
-    // Número dentro del grupo
+  // Número dentro del grupo
     mapa.addLayer({
       id: "cluster-count",
       type: "symbol",
@@ -988,7 +988,10 @@ mapa.addSource("tianguis-centros-src", {
       filter: ["has", "point_count"],
       layout: {
         "text-field": "{point_count_abbreviated}",
-        "text-size": 13
+        "text-size": 13,
+        "text-font": ["Noto Sans Regular"],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
       },
       paint: { "text-color": "#FFFFFF" }
     });
