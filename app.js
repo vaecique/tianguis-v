@@ -2114,7 +2114,9 @@ document.getElementById("btn-cambiar-pass").onclick = async () => {
   }
 };
 
-document.getElementById("perfil-btn-repartidor").onclick = () => { window.location.href = " https://tianguis-envios.vercel.app/"; };
+document.getElementById("perfil-btn-repartidor").onclick = () => {
+  window.location.href = "https://tianguis-envios.vercel.app/";
+};
 
 aplicarFiltrosEnVivo({
   soloLetrasIds: ["registro-usuario"],
