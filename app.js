@@ -1463,15 +1463,9 @@ document.getElementById("btn-preguntar-prod").onclick = () => {
   if (!productoDetalleActual?.t) return;
   const { p, t } = productoDetalleActual;
   document.getElementById("modal-producto-detalle").style.display = "none";
-  abrirChatConTienda(t);
-  setTimeout(() => {
-    const chatInput = document.getElementById("chat-input-texto");
-    if (chatInput && vistaActual === "chat") {
-      const precioTxt = p.precio ? ` (${formatearPrecio(p.precio)})` : "";
-      chatInput.value = `Hola ${t.nombre}, me interesa "${p.nombre}"${precioTxt}. ¿Lo tienes disponible?`;
-      chatInput.focus();
-    }
-  }, 200);
+  const precioTxt = p.precio ? ` (${formatearPrecio(p.precio)})` : "";
+  const msgPrefill = `Hola ${t.nombre}, me interesa "${p.nombre}"${precioTxt}. ¿Lo tienes disponible?`;
+  abrirChatConTienda(t, msgPrefill);
 };
 
 document.getElementById("btn-cerrar-prod-detalle").onclick = () => document.getElementById("modal-producto-detalle").style.display = "none";
