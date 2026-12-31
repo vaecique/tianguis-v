@@ -20,6 +20,7 @@
     <button class="menu-item-grande" id="menu-btn-favoritos">
       ♥ Favoritos <span id="menu-contador-favoritos" class="menu-contador"></span>
     </button>
+    <button class="menu-item-grande" id="menu-btn-listas">📚 Mis listas</button>
     <button class="menu-item-grande" id="menu-btn-pedidos">💬 Mis pedidos</button>
     <button class="menu-item-grande" id="menu-btn-vendedor">🚀 Quiero vender</button>
     <button class="menu-item-grande" id="menu-btn-repartidor" style="display:none;">🛵 Panel repartidor</button>
@@ -66,7 +67,7 @@
     <div class="categorias" id="categorias"></div>
     <div class="subcategorias" id="subcategorias"></div>
     <div class="categorias" id="filtros-zonas" style="display:none;"></div>
-
+    <div id="banner-lista-activa" class="banner-lista-activa" style="display:none;"></div>
     <main id="lista-tiendas"></main>
     <div id="mapa-contenedor"></div>
     <div class="tarjeta-mapa" id="tarjeta-mapa"></div>
@@ -531,6 +532,83 @@
           <button type="button" id="btn-publicar-tip" class="btn-guardar tips-btn-publicar">Publicar</button>
         </div>
         <div id="tips-feedback" class="nota-chica" style="display:none; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA MIS LISTAS / COLECCIONES -->
+  <div id="vista-listas" class="vista-oculta">
+    <button class="btn-volver" id="btn-volver-listas">← Volver</button>
+    <div class="cuenta-cuerpo">
+      <div class="listas-header">
+        <div>
+          <h2 class="titulo-vista" style="margin-bottom:2px;">📚 Mis listas</h2>
+          <div class="nota-chica">Agrupa y comparte tus emprendimientos favoritos por tema o valores.</div>
+        </div>
+        <button type="button" id="btn-abrir-crear-lista" class="btn-guardar listas-btn-nueva">+ Nueva</button>
+      </div>
+      <div id="listas-aviso" class="guardado-nota"></div>
+      <div id="listas-contenedor" class="listas-contenedor"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: GUARDAR NEGOCIO EN UNA LISTA -->
+  <div id="modal-guardar-en-lista" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja tips-caja">
+      <div class="tips-header">
+        <div style="min-width:0; flex:1;">
+          <h3 class="tips-titulo">📚 Guardar en lista</h3>
+          <div id="guardar-lista-tienda-nombre" class="nota-chica"></div>
+        </div>
+        <button type="button" id="btn-cerrar-guardar-lista" class="tarjeta-cerrar" style="position:static; flex-shrink:0;" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div id="guardar-lista-opciones" class="tips-lista" style="margin-top:8px;"></div>
+
+      <div class="tips-composer">
+        <div class="nota-chica" style="font-weight:700; color:var(--texto);">Crear lista nueva con este negocio:</div>
+        <input type="text" id="input-nueva-lista-rapida" class="campo" maxlength="60" placeholder="Ej. Emprendimientos veganos">
+        <div class="lista-check-fila">
+          <label class="lista-check-label">
+            <input type="checkbox" id="chk-nueva-lista-publica" checked>
+            <span>Lista pública (se puede compartir)</span>
+          </label>
+          <button type="button" id="btn-crear-lista-rapida" class="btn-guardar tips-btn-publicar">Crear</button>
+        </div>
+        <div id="guardar-lista-feedback" class="nota-chica" style="display:none; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR LISTA -->
+  <div id="modal-editar-lista" class="modal-recorte" style="display:none;">
+    <div class="modal-recorte-caja">
+      <div class="tips-header" style="margin-bottom:6px;">
+        <h3 id="modal-editar-lista-titulo" class="tips-titulo">Nueva lista</h3>
+        <button type="button" id="btn-cerrar-editar-lista" class="tarjeta-cerrar" style="position:static; flex-shrink:0;" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="vendedor-titulo-seccion" style="margin-top:10px;">Nombre de la lista *</div>
+      <input type="text" id="edit-lista-titulo" class="campo" maxlength="60" placeholder="Ej. Consumo sustentable">
+
+      <div class="vendedor-titulo-seccion" style="margin-top:12px;">Descripción (opcional)</div>
+      <textarea id="edit-lista-desc" class="campo" maxlength="200" style="min-height:64px;" placeholder="Cuéntale a otros de qué trata esta colección..."></textarea>
+
+      <label class="lista-check-label" style="margin-top:12px;">
+        <input type="checkbox" id="chk-edit-lista-publica" checked>
+        <span>Lista pública (cualquiera con el enlace puede verla)</span>
+      </label>
+
+      <div id="edit-lista-tiendas-wrap" style="display:none; margin-top:14px;">
+        <div class="vendedor-titulo-seccion" style="margin-top:0;">Negocios en esta lista</div>
+        <div id="edit-lista-tiendas-lista" class="edit-lista-tiendas"></div>
+      </div>
+
+      <div id="edit-lista-error" class="cuenta-error"></div>
+
+      <div class="modal-recorte-botones" style="margin-top:16px;">
+        <button type="button" id="btn-eliminar-lista" class="btn-secundario" style="display:none; border-color:#B91C1C; color:#B91C1C;">Eliminar</button>
+        <button type="button" id="btn-guardar-editar-lista" class="btn-guardar">Guardar lista</button>
       </div>
     </div>
   </div>
