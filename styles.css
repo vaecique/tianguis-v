@@ -639,3 +639,15 @@ input[type="password"]::-ms-clear {
   letter-spacing: 0.4px;
   margin: 8px 2px -2px;
 }
+
+/* Fix: evita que Mapa y Lista se encojan o apilen al cerrar la búsqueda */
+.toggle-vista,
+.toggle-vista button,
+.buscador-inline,
+.buscador-input {
+  transition: none !important;
+}
+
+.toggle-vista button {
+  white-space: nowrap;
+}
