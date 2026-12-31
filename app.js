@@ -1298,6 +1298,11 @@ function mostrarTarjetaTianguis(tf) {
       <a class="btn-burbuja-icono btn-burbuja-maps" href="${urlMaps}" target="_blank" title="Cómo llegar en Google Maps" aria-label="Google Maps">${svgMaps}</a>
     </div>
 
+   const conteoCache = conteoTipsCache[tf.id];
+   const textoBtnTips = conteoCache !== undefined
+    ? `💬 Recomendaciones (${conteoCache})`
+    : "💬 Recomendaciones de la comunidad";
+
     <div style="font-weight:700; font-size:13px; margin-top:10px;">Negocios aquí hoy (${presentes.length}):</div>
     <div style="max-height:140px; overflow-y:auto;">${listaHTML}</div>
     ${btnAsistenciaHTML}
