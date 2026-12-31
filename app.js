@@ -504,13 +504,14 @@ function usuarioAEmail(u) {
 
 onAuthStateChanged(auth, async (user) => {
   usuarioActual = user;
-  const btnMenuVendedor = document.getElementById("menu-btn-vendedor");
+  const lblVendedor = document.getElementById("perfil-vendedor-label");
+  const btnRepartidor = document.getElementById("perfil-btn-repartidor");
   if (user) {
     const snap = await getDoc(doc(db, "usuarios", user.uid));
     perfilUsuario = snap.exists() ? snap.data() : { nombreUsuario: user.email.split("@")[0], celular: "", favoritos: [], roles: { comprador: true, vendedor: false, repartidor: false } };
-    document.getElementById("btn-mi-cuenta").textContent = `👤 ${perfilUsuario.nombreUsuario}`;
     document.getElementById("cuenta-invitado").style.display = "none";
     document.getElementById("cuenta-perfil").style.display = "block";
+    mostrarSubVistaCuenta("hub");
     document.getElementById("cuenta-nombre-usuario").textContent = `@${perfilUsuario.nombreUsuario}`;
     document.getElementById("cuenta-input-celular").value = perfilUsuario.celular || "";
     const dir = perfilUsuario.direccionEntrega;
@@ -520,8 +521,8 @@ onAuthStateChanged(auth, async (user) => {
         ? `✓ Guardada: ${dir.referencia || "Ubicación en mapa"} (${dir.lat.toFixed(4)}, ${dir.lng.toFixed(4)})`
         : "Aún no configuras una dirección fija (se usa tu GPS actual).";
     }
-    btnMenuVendedor.textContent = perfilUsuario.roles?.vendedor ? "🏪 Mi tienda" : "🚀 Quiero vender";
-    document.getElementById("menu-btn-repartidor").style.display = perfilUsuario.roles?.repartidor ? "block" : "none";
+    if (lblVendedor) lblVendedor.textContent = perfilUsuario.roles?.vendedor ? "🏪 Mi tienda" : "🚀 Quiero vender";
+    if (btnRepartidor) btnRepartidor.style.display = perfilUsuario.roles?.repartidor ? "flex" : "none";
     actualizarContadorFavoritos();
     cargarMisListas();
     if (listaPendienteId) {
@@ -531,23 +532,23 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     perfilUsuario = null;
-    document.getElementById("btn-mi-cuenta").textContent = "👤 Mi perfil";
     document.getElementById("cuenta-invitado").style.display = "block";
     document.getElementById("cuenta-perfil").style.display = "none";
-    btnMenuVendedor.textContent = "🚀 Quiero vender";
-    document.getElementById("menu-btn-repartidor").style.display = "none";
-    document.getElementById("menu-contador-favoritos").textContent = "";
+    if (lblVendedor) lblVendedor.textContent = "🚀 Quiero vender";
+    if (btnRepartidor) btnRepartidor.style.display = "none";
+    const badgeFav = document.getElementById("perfil-contador-favoritos");
+    if (badgeFav) badgeFav.textContent = "";
     misListas = [];
     if (listaActiva && !listaActiva.publica) salirDeListaActiva();
   }
 
-  
   dibujarTiendas();
 });
 
 function actualizarContadorFavoritos() {
   const total = perfilUsuario?.favoritos?.length || 0;
-  document.getElementById("menu-contador-favoritos").textContent = total > 0 ? total : "";
+  const badgeFav = document.getElementById("perfil-contador-favoritos");
+  if (badgeFav) badgeFav.textContent = total > 0 ? total : "";
 }
 
 document.getElementById("btn-toggle-login").onclick = () => {
