@@ -421,23 +421,6 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("menu-contador-favoritos").textContent = "";
   }
 
-  function obtenerCentroZona(z) {
-  const pts = z.coords.slice(0, -1);
-  return {
-    lng: pts.reduce((s, p) => s + p[0], 0) / pts.length,
-    lat: pts.reduce((s, p) => s + p[1], 0) / pts.length
-  };
-}
-
-function obtenerZonasFiltradas() {
-  const q = textoBusqueda.trim();
-  if (!q || soloFavoritos) return [];
-  const diaHoy = new Date().getDay();
-  return ZONAS_COMERCIALES.filter(z => {
-    const bolsa = `${z.nombre} ${z.lugar} ${z.categoria} ${z.diasTexto}`;
-    return coincideAproximado(bolsa, q);
-  }).map(z => ({ ...z, activoHoy: z.dias.includes(diaHoy), centro: obtenerCentroZona(z) }));
-}
   
   dibujarTiendas();
 });
