@@ -2040,3 +2040,275 @@ document.querySelectorAll(".btn-ver-pass").forEach(btn => {
     btn.textContent = mostrar ? "🙈" : "👁️";
   };
 });
+
+// ============================================
+// RECOMENDACIONES DE LA COMUNIDAD POR ZONA
+// ============================================
+const ETIQUETAS_TIPS = {
+  "Comida": "🍔 Comida",
+  "Ropa y Paca": "👕 Ropa/Paca",
+  "Acceso": "🚗 Acceso",
+  "Tip": "💡 Tip"
+};
+
+function escaparHTML(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function tiempoRelativo(ms) {
+  if (!ms) return "ahora";
+  const diffMin = Math.floor((Date.now() - ms) / 60000);
+  if (diffMin < 1) return "ahora";
+  if (diffMin < 60) return `hace ${diffMin} min`;
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `hace ${diffHrs} h`;
+  const diffDias = Math.floor(diffHrs / 24);
+  if (diffDias === 1) return "ayer";
+  if (diffDias < 30) return `hace ${diffDias} d`;
+  return new Date(ms).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+}
+
+function mostrarFeedbackTips(msg, esError = false) {
+  const el = document.getElementById("tips-feedback");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = esError ? "#B91C1C" : "var(--cta)";
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+
+function cerrarModalZonaTips() {
+  document.getElementById("modal-zona-tips").style.display = "none";
+  if (unsubTips) { unsubTips(); unsubTips = null; }
+  zonaTipsActual = null;
+}
+
+function abrirModalZonaTips(tf) {
+  zonaTipsActual = tf;
+  tagTipSeleccionado = "";
+  document.querySelectorAll("#tips-tag-selector .tip-tag-btn").forEach(b => b.classList.remove("activa"));
+  document.getElementById("tips-input-texto").value = "";
+  document.getElementById("tips-char-count").textContent = "0/240";
+  document.getElementById("tips-feedback").style.display = "none";
+
+  const iconoCat = tf.categoria === "mercado" ? "🧺" : tf.categoria === "zona_comercio" ? "🛍️" : "🎪";
+  document.getElementById("tips-titulo").textContent = `${iconoCat} ${tf.nombre}`;
+  document.getElementById("tips-subtitulo").textContent = "Cargando recomendaciones...";
+  document.getElementById("tips-lista").innerHTML = `<div class="nota-chica" style="text-align:center; padding:18px 0;">Cargando...</div>`;
+
+  const haySesion = !!usuarioActual;
+  document.getElementById("tips-form-box").style.display = haySesion ? "block" : "none";
+  document.getElementById("tips-invitado-box").style.display = haySesion ? "none" : "block";
+
+  document.getElementById("modal-zona-tips").style.display = "flex";
+
+  if (unsubTips) unsubTips();
+  const qTips = query(
+    collection(db, "zonas", tf.id, "recomendaciones"),
+    orderBy("creadoEn", "desc"),
+    limit(60)
+  );
+
+  unsubTips = onSnapshot(qTips, (snap) => {
+    tipsActuales = snap.docs.map(d => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ...data,
+        likedBy: Array.isArray(data.likedBy) ? data.likedBy : [],
+        likesCount: typeof data.likesCount === "number" ? data.likesCount : (Array.isArray(data.likedBy) ? data.likedBy.length : 0),
+        creadoMs: data.creadoEn?.toMillis ? data.creadoEn.toMillis() : Date.now()
+      };
+    });
+    conteoTipsCache[tf.id] = tipsActuales.length;
+    const btnCard = document.getElementById("btn-abrir-tips-tf");
+    if (btnCard) btnCard.textContent = `💬 Recomendaciones (${tipsActuales.length})`;
+    dibujarListaTips();
+  }, (err) => {
+    console.error("Error leyendo recomendaciones:", err);
+    document.getElementById("tips-subtitulo").textContent = "No se pudieron cargar";
+    document.getElementById("tips-lista").innerHTML =
+      `<div class="nota-chica" style="text-align:center; padding:16px 0; color:#B91C1C;">Revisa las reglas de Firestore para la colección <code>zonas</code>.</div>`;
+  });
+}
+
+function dibujarListaTips() {
+  const cont = document.getElementById("tips-lista");
+  const sub = document.getElementById("tips-subtitulo");
+  const n = tipsActuales.length;
+  sub.textContent = `${n} ${n === 1 ? "recomendación" : "recomendaciones"}`;
+
+  if (!n) {
+    cont.innerHTML = `<div class="nota-chica" style="text-align:center; padding:24px 10px;">Nadie ha dejado tips aquí todavía. ¡Sé el primero en recomendar qué vale la pena!</div>`;
+    return;
+  }
+
+  const ordenados = [...tipsActuales].sort((a, b) => {
+    if (ordenTipsActual === "recientes") return b.creadoMs - a.creadoMs;
+    const score = (r) => {
+      const ageHrs = Math.max(0, (Date.now() - r.creadoMs) / 3600000);
+      return Math.max(0, r.likesCount) / Math.pow((ageHrs + 2) / 24 + 1, 0.35);
+    };
+    const diff = score(b) - score(a);
+    return Math.abs(diff) > 0.001 ? diff : b.creadoMs - a.creadoMs;
+  });
+
+  cont.innerHTML = "";
+  ordenados.forEach(rec => {
+    const yaLike = usuarioActual && rec.likedBy.includes(usuarioActual.uid);
+    const esMio = usuarioActual && rec.autorUid === usuarioActual.uid;
+    const tagHTML = rec.tag && ETIQUETAS_TIPS[rec.tag]
+      ? `<span class="tip-tag-badge">${ETIQUETAS_TIPS[rec.tag]}</span>`
+      : "";
+
+    const card = document.createElement("div");
+    card.className = "tip-card";
+    card.innerHTML = `
+      <div class="tip-meta">
+        <span class="tip-autor">@${escaparHTML(rec.autorNombre || "usuario")}</span>
+        <span>· ${tiempoRelativo(rec.creadoMs)}</span>
+        ${tagHTML}
+      </div>
+      <div class="tip-texto">${escaparHTML(rec.texto)}</div>
+      <div class="tip-acciones">
+        <button type="button" class="btn-tip-like ${yaLike ? "activo" : ""}">
+          <span>${yaLike ? "♥" : "♡"}</span>
+          <span>${Math.max(0, rec.likesCount)}</span>
+        </button>
+        ${esMio
+          ? `<button type="button" class="btn-tip-secundario btn-tip-borrar">🗑️ Borrar</button>`
+          : (usuarioActual ? `<button type="button" class="btn-tip-secundario btn-tip-reportar">⚑ Reportar</button>` : "")
+        }
+      </div>
+    `;
+
+    card.querySelector(".btn-tip-like").onclick = () => toggleLikeTip(rec);
+
+    const btnBorrar = card.querySelector(".btn-tip-borrar");
+    if (btnBorrar) {
+      btnBorrar.onclick = async () => {
+        if (!confirm("¿Eliminar tu recomendación?")) return;
+        try {
+          await deleteDoc(doc(db, "zonas", zonaTipsActual.id, "recomendaciones", rec.id));
+        } catch {
+          mostrarFeedbackTips("No se pudo eliminar la recomendación.", true);
+        }
+      };
+    }
+
+    const btnReportar = card.querySelector(".btn-tip-reportar");
+    if (btnReportar) {
+      btnReportar.onclick = async () => {
+        btnReportar.disabled = true;
+        try {
+          await addDoc(collection(db, "reportes_recomendaciones"), {
+            zonaId: zonaTipsActual.id,
+            zonaNombre: zonaTipsActual.nombre,
+            recId: rec.id,
+            autorUid: rec.autorUid || "",
+            reportadoPor: usuarioActual.uid,
+            textoSnapshot: rec.texto || "",
+            creadoEn: serverTimestamp()
+          });
+          btnReportar.textContent = "✓ Reportado";
+        } catch {
+          btnReportar.disabled = false;
+          mostrarFeedbackTips("No se pudo enviar el reporte.", true);
+        }
+      };
+    }
+
+    cont.appendChild(card);
+  });
+}
+
+async function toggleLikeTip(rec) {
+  if (!usuarioActual) {
+    cerrarModalZonaTips();
+    mostrarVista("cuenta");
+    return;
+  }
+  const ref = doc(db, "zonas", zonaTipsActual.id, "recomendaciones", rec.id);
+  const yaLike = rec.likedBy.includes(usuarioActual.uid);
+  try {
+    await updateDoc(ref, {
+      likedBy: yaLike ? arrayRemove(usuarioActual.uid) : arrayUnion(usuarioActual.uid),
+      likesCount: increment(yaLike ? -1 : 1)
+    });
+  } catch {
+    mostrarFeedbackTips("No se pudo actualizar tu corazón.", true);
+  }
+}
+
+document.getElementById("btn-cerrar-tips").onclick = cerrarModalZonaTips;
+document.getElementById("modal-zona-tips").onclick = (e) => {
+  if (e.target.id === "modal-zona-tips") cerrarModalZonaTips();
+};
+document.getElementById("btn-tips-ir-login").onclick = () => {
+  cerrarModalZonaTips();
+  mostrarVista("cuenta");
+};
+
+document.querySelectorAll(".tips-sort-row .pill-sub").forEach(btn => {
+  btn.onclick = () => {
+    ordenTipsActual = btn.dataset.orden;
+    document.querySelectorAll(".tips-sort-row .pill-sub").forEach(b => b.classList.toggle("activa", b === btn));
+    dibujarListaTips();
+  };
+});
+
+document.querySelectorAll("#tips-tag-selector .tip-tag-btn").forEach(btn => {
+  btn.onclick = () => {
+    const tag = btn.dataset.tag;
+    tagTipSeleccionado = tagTipSeleccionado === tag ? "" : tag;
+    document.querySelectorAll("#tips-tag-selector .tip-tag-btn").forEach(b => {
+      b.classList.toggle("activa", b.dataset.tag === tagTipSeleccionado);
+    });
+  };
+});
+
+const tipsInputEl = document.getElementById("tips-input-texto");
+tipsInputEl.oninput = () => {
+  document.getElementById("tips-char-count").textContent = `${tipsInputEl.value.length}/240`;
+};
+
+document.getElementById("btn-publicar-tip").onclick = async () => {
+  if (!usuarioActual || !zonaTipsActual) return;
+  const texto = tipsInputEl.value.trim();
+  if (texto.length < 4) {
+    mostrarFeedbackTips("Escribe un tip un poco más descriptivo.", true);
+    return;
+  }
+  if (contieneOfensa(texto)) {
+    mostrarFeedbackTips("Tu texto contiene palabras no permitidas.", true);
+    return;
+  }
+
+  const btn = document.getElementById("btn-publicar-tip");
+  btn.disabled = true;
+  try {
+    await addDoc(collection(db, "zonas", zonaTipsActual.id, "recomendaciones"), {
+      autorUid: usuarioActual.uid,
+      autorNombre: perfilUsuario?.nombreUsuario || usuarioActual.email?.split("@")[0] || "usuario",
+      texto,
+      tag: tagTipSeleccionado || "",
+      likesCount: 0,
+      likedBy: [],
+      creadoEn: serverTimestamp()
+    });
+    tipsInputEl.value = "";
+    document.getElementById("tips-char-count").textContent = "0/240";
+    tagTipSeleccionado = "";
+    document.querySelectorAll("#tips-tag-selector .tip-tag-btn").forEach(b => b.classList.remove("activa"));
+    mostrarFeedbackTips("✓ ¡Recomendación publicada!");
+  } catch {
+    mostrarFeedbackTips("No se pudo publicar. Revisa tu conexión o reglas de Firestore.", true);
+  } finally {
+    btn.disabled = false;
+  }
+};
