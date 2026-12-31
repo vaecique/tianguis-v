@@ -1518,6 +1518,7 @@ function renderCatalogoAgrupado(items, contenedor) {
 }
 
 function abrirPerfilTienda(t) {
+  tiendaPerfilActual = t;
   document.getElementById("perfil-portada").style.backgroundImage = t.fotoPortada ? `url(${t.fotoPortada})` : "";
   const avatarEl = document.getElementById("perfil-avatar");
   if (t.fotoPerfil) { avatarEl.style.backgroundImage = `url(${t.fotoPerfil})`; avatarEl.textContent = ""; }
@@ -1589,6 +1590,7 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
   </div>
 `;
       card.onclick = () => abrirDetalleProducto(p);
+      tiendaPerfilActual = t;
       grid.appendChild(card);
     });
   }
@@ -1604,6 +1606,7 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
   document.getElementById("btn-guardar-en-lista").onclick = () => abrirModalGuardarEnLista(t);
   document.getElementById("btn-abrir-chat-tienda").onclick = () => abrirChatConTienda(t);
   mostrarVista("perfil", t.id);
+  tiendaPerfilActual = t;
 }
 
 async function alternarFavorito(t) {
