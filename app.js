@@ -1335,6 +1335,7 @@ function mostrarTarjetaMapa(t) {
   document.getElementById("tarjeta-cerrar-btn").onclick = cerrarTarjetaMapa;
   document.getElementById("tarjeta-vermas").onclick = () => {
     cerrarTarjetaMapa();
+    cerrarBusquedaSinRestaurar();
     abrirPerfilTienda(t);
   };
   tarjeta.classList.add("visible");
