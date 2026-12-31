@@ -1896,7 +1896,8 @@ document.getElementById("btn-guardar-tienda").onclick = async () => {
   await updateDoc(doc(db, "usuarios", usuarioActual.uid), { "roles.vendedor": true });
   if (perfilUsuario) {
     perfilUsuario.roles = { ...(perfilUsuario.roles || {}), vendedor: true };
-    document.getElementById("menu-btn-vendedor").textContent = "🏪 Mi tienda";
+    const lblVendedor = document.getElementById("perfil-vendedor-label");
+    if (lblVendedor) lblVendedor.textContent = "🏪 Mi tienda";
   }
 
   nota.textContent = "✓ ¡Cambios guardados en tu tienda!"; nota.style.display = "block";
@@ -1956,18 +1957,106 @@ document.getElementById("input-avatar").onchange = (e) => {
 };
 
 // ============================================
-// MENÚ Y NAVEGACIÓN
+// NAVEGACIÓN INFERIOR, PERFIL Y BÚSQUEDA
 // ============================================
-const cerrarMenu = () => { document.getElementById("menu-lateral").classList.remove("abierto"); document.getElementById("menu-overlay").classList.remove("abierto"); };
-document.getElementById("btn-menu-hamburguesa").onclick = () => { document.getElementById("menu-lateral").classList.add("abierto"); document.getElementById("menu-overlay").classList.add("abierto"); };
-document.getElementById("btn-cerrar-menu").onclick = cerrarMenu;
-document.getElementById("menu-overlay").onclick = cerrarMenu;
+const irAHomeMapa = () => {
+  cerrarBusquedaSinRestaurar();
+  soloFavoritos = false;
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa("mapa");
+};
 
-document.getElementById("btn-mi-cuenta").onclick = () => mostrarVista("cuenta");
-document.getElementById("menu-btn-cuenta").onclick = () => { cerrarMenu(); mostrarVista("cuenta"); };
+const inputBusqueda = document.getElementById("buscador-input");
+inputBusqueda.value = "";
 
-document.getElementById("menu-btn-vendedor").onclick = () => {
-  cerrarMenu();
+const cerrarBusquedaSinRestaurar = () => {
+  vistaAntesDeBuscar = null;
+  document.body.classList.remove("modo-busqueda");
+  inputBusqueda.setAttribute("readonly", true);
+  inputBusqueda.blur();
+  inputBusqueda.value = "";
+  textoBusqueda = "";
+};
+
+const abrirBusqueda = () => {
+  if (!document.body.classList.contains("modo-busqueda")) {
+    vistaAntesDeBuscar = {
+      nombre: vistaActual,
+      tienda: vistaActual === "perfil" ? tiendaPerfilActual : null,
+      modoPrincipal: modoPrincipalActual
+    };
+  }
+  if (vistaActual !== "principal") {
+    mostrarVista("principal", null, { esRegreso: true });
+  }
+  document.body.classList.add("modo-busqueda");
+  modoLista = "negocios";
+  document.getElementById("lista-tiendas").style.display = "flex";
+  document.getElementById("mapa-contenedor").style.display = "none";
+  document.body.classList.remove("modo-mapa");
+  cerrarTarjetaMapa();
+  sincronizarControlesVista();
+  dibujarTiendas();
+  actualizarNavInferior("principal");
+
+  inputBusqueda.removeAttribute("readonly");
+  inputBusqueda.focus();
+};
+
+const cerrarBusqueda = () => {
+  const prev = vistaAntesDeBuscar;
+  cerrarBusquedaSinRestaurar();
+
+  if (prev?.nombre === "perfil" && prev.tienda) {
+    abrirPerfilTienda(prev.tienda, { esRegreso: true });
+  } else if (prev?.nombre === "pedidos" || prev?.nombre === "cuenta" || prev?.nombre === "listas") {
+    mostrarVista(prev.nombre, null, { esRegreso: true });
+  } else {
+    cambiarVistaListaMapa(prev?.modoPrincipal || modoPrincipalActual || "mapa");
+  }
+};
+
+document.getElementById("btn-logo-home").onclick = irAHomeMapa;
+document.getElementById("nav-btn-mapa").onclick = () => {
+  cerrarBusquedaSinRestaurar();
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa("mapa");
+};
+document.getElementById("nav-btn-lista").onclick = () => {
+  cerrarBusquedaSinRestaurar();
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa("lista");
+};
+document.getElementById("nav-btn-buscar").onclick = () => {
+  if (document.body.classList.contains("modo-busqueda")) inputBusqueda.focus();
+  else abrirBusqueda();
+};
+document.getElementById("nav-btn-mensajes").onclick = () => {
+  cerrarBusquedaSinRestaurar();
+  abrirListaPedidos();
+};
+document.getElementById("nav-btn-perfil").onclick = () => {
+  cerrarBusquedaSinRestaurar();
+  if (usuarioActual) mostrarSubVistaCuenta("hub");
+  mostrarVista("cuenta");
+};
+
+// Acciones dentro del hub de Mi perfil
+document.getElementById("perfil-btn-datos").onclick = () => mostrarSubVistaCuenta("datos");
+document.getElementById("btn-volver-cuenta-hub").onclick = () => mostrarSubVistaCuenta("hub");
+
+document.getElementById("perfil-btn-favoritos").onclick = () => {
+  if (!usuarioActual) { mostrarVista("cuenta"); return; }
+  salirDeListaActiva();
+  soloFavoritos = true;
+  modoLista = "negocios";
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa("lista");
+};
+
+document.getElementById("perfil-btn-listas").onclick = abrirVistaListas;
+
+document.getElementById("perfil-btn-vendedor").onclick = () => {
   if (!usuarioActual) { mostrarVista("cuenta"); return; }
   if (perfilUsuario?.roles?.vendedor) abrirVistaVendedor();
   else document.getElementById("modal-quiero-vender").style.display = "flex";
@@ -1975,72 +2064,24 @@ document.getElementById("menu-btn-vendedor").onclick = () => {
 document.getElementById("btn-cancelar-vender").onclick = () => document.getElementById("modal-quiero-vender").style.display = "none";
 document.getElementById("btn-confirmar-vender").onclick = () => { document.getElementById("modal-quiero-vender").style.display = "none"; abrirVistaVendedor(); };
 
-document.getElementById("menu-btn-favoritos").onclick = () => {
-  cerrarMenu(); if (!usuarioActual) { mostrarVista("cuenta"); return; }
-  salirDeListaActiva();
-  soloFavoritos = true;
-  modoLista = "negocios";
-  mostrarVista("principal");
-  cambiarVistaListaMapa("lista");
-};
-
-document.getElementById("menu-btn-ayuda").onclick = () => {
-  cerrarMenu();
+document.getElementById("perfil-btn-ayuda").onclick = () => {
   alert("Tarifa de envío Tianguis:\nBase $16 MXN, luego $7 MXN por kilómetro (+$1).\nBici: hasta 4 km · Moto: hasta 40 km.");
 };
-document.getElementById("btn-volver-perfil").onclick = () => mostrarVista("principal");
-document.getElementById("btn-volver-vendedor").onclick = () => mostrarVista("principal");
-document.getElementById("btn-volver-cuenta").onclick = () => mostrarVista("principal");
-document.getElementById("btn-vista-lista").onclick = () => cambiarVistaListaMapa("lista");
-document.getElementById("btn-vista-mapa").onclick = () => cambiarVistaListaMapa("mapa");
 
-const inputBusqueda = document.getElementById("buscador-input");
-inputBusqueda.value = "";
-
-let vistaAntesDeBuscar = null;
-
-const abrirBusqueda = () => {
-  const enMapa = document.getElementById("mapa-contenedor").style.display === "block";
-  if (!document.body.classList.contains("modo-busqueda")) {
-    vistaAntesDeBuscar = enMapa ? "mapa" : "lista";
-  }
-  document.body.classList.add("modo-busqueda");
-
-  if (enMapa) {
-    // Muestra la misma vista previa de resultados que en Lista mientras buscas
-    modoLista = "negocios";
-    document.getElementById("lista-tiendas").style.display = "flex";
-    document.getElementById("mapa-contenedor").style.display = "none";
-    document.body.classList.remove("modo-mapa");
-    cerrarTarjetaMapa();
-    sincronizarControlesVista();
-    dibujarTiendas();
-  }
-
-  inputBusqueda.removeAttribute("readonly");
-  inputBusqueda.focus();
+document.getElementById("btn-volver-perfil").onclick = () => {
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa(modoPrincipalActual);
+};
+document.getElementById("btn-volver-vendedor").onclick = () => {
+  if (usuarioActual) mostrarSubVistaCuenta("hub");
+  mostrarVista("cuenta", null, { esRegreso: true });
+};
+document.getElementById("btn-volver-cuenta").onclick = () => {
+  mostrarVista("principal", null, { esRegreso: true });
+  cambiarVistaListaMapa(modoPrincipalActual);
 };
 
-const cerrarBusqueda = () => {
-  const regresarAMapa = vistaAntesDeBuscar === "mapa";
-  vistaAntesDeBuscar = null;
-  document.body.classList.remove("modo-busqueda");
-  inputBusqueda.setAttribute("readonly", true);
-  inputBusqueda.blur();
-  inputBusqueda.value = "";
-  textoBusqueda = "";
-
-  if (regresarAMapa) {
-    cambiarVistaListaMapa("mapa");
-  } else {
-    dibujarTiendas();
-  }
-};
-
-document.getElementById("btn-buscar").onclick = () => {
-  if (document.body.classList.contains("modo-busqueda")) inputBusqueda.focus();
-  else abrirBusqueda();
-};
+document.getElementById("btn-buscar").onclick = () => inputBusqueda.focus();
 document.getElementById("btn-cerrar-busqueda").onclick = cerrarBusqueda;
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
