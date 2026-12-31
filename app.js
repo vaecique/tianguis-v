@@ -1864,6 +1864,7 @@ document.getElementById("btn-confirmar-vender").onclick = () => { document.getEl
 
 document.getElementById("menu-btn-favoritos").onclick = () => {
   cerrarMenu(); if (!usuarioActual) { mostrarVista("cuenta"); return; }
+  salirDeListaActiva();
   soloFavoritos = true;
   modoLista = "negocios";
   mostrarVista("principal");
@@ -2331,3 +2332,525 @@ document.getElementById("btn-publicar-tip").onclick = async () => {
     btn.disabled = false;
   }
 };
+
+// ============================================
+// COLECCIONES / LISTAS PERSONALIZADAS
+// ============================================
+function mostrarAvisoListas(msg, esError = false) {
+  const el = document.getElementById("listas-aviso");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = esError ? "#B91C1C" : "var(--cta)";
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+
+function mostrarFeedbackGuardarLista(msg, esError = false) {
+  const el = document.getElementById("guardar-lista-feedback");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = esError ? "#B91C1C" : "var(--cta)";
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+
+function normalizarListaDoc(id, data) {
+  const likedBy = Array.isArray(data.likedBy) ? data.likedBy : [];
+  return {
+    id,
+    ...data,
+    titulo: data.titulo || "Sin título",
+    descripcion: data.descripcion || "",
+    publica: data.publica !== false,
+    tiendaIds: Array.isArray(data.tiendaIds) ? data.tiendaIds : [],
+    likedBy,
+    likesCount: typeof data.likesCount === "number" ? data.likesCount : likedBy.length,
+    actualizadoMs: data.actualizadoEn?.toMillis ? data.actualizadoEn.toMillis() : (data.creadoEn?.toMillis ? data.creadoEn.toMillis() : 0)
+  };
+}
+
+async function cargarMisListas() {
+  if (!usuarioActual) { misListas = []; return []; }
+  try {
+    const q = query(collection(db, "listas"), where("ownerUid", "==", usuarioActual.uid));
+    const snap = await getDocs(q);
+    misListas = snap.docs
+      .map(d => normalizarListaDoc(d.id, d.data()))
+      .sort((a, b) => b.actualizadoMs - a.actualizadoMs);
+
+    if (listaActiva) {
+      const actual = misListas.find(l => l.id === listaActiva.id);
+      if (actual) {
+        listaActiva = actual;
+        renderBannerListaActiva();
+      }
+    }
+    if (document.getElementById("vista-listas").style.display === "block") dibujarMisListas();
+    return misListas;
+  } catch (err) {
+    console.error("Error cargando listas:", err);
+    return misListas;
+  }
+}
+
+function renderBannerListaActiva() {
+  const banner = document.getElementById("banner-lista-activa");
+  if (!banner) return;
+  const enMapa = document.getElementById("mapa-contenedor").style.display === "block";
+  const mostrar = !!listaActiva && (enMapa || modoLista === "negocios");
+  if (!mostrar) { banner.style.display = "none"; return; }
+
+  const count = (listaActiva.tiendaIds || []).length;
+  const yaLike = usuarioActual && (listaActiva.likedBy || []).includes(usuarioActual.uid);
+  const btnLikeHTML = listaActiva.publica
+    ? `<button type="button" id="btn-lista-like" class="btn-tip-like ${yaLike ? "activo" : ""}">
+         <span>${yaLike ? "♥" : "♡"}</span><span>${Math.max(0, listaActiva.likesCount || 0)}</span>
+       </button>`
+    : "";
+
+  banner.innerHTML = `
+    <div class="banner-lista-top">
+      <div style="min-width:0; flex:1;">
+        <div class="banner-lista-titulo">📚 ${escaparHTML(listaActiva.titulo)}</div>
+        <div class="nota-chica" style="margin-top:2px;">
+          Por @${escaparHTML(listaActiva.ownerNombre || "usuario")} · ${count} ${count === 1 ? "negocio" : "negocios"}${listaActiva.publica ? "" : " · Privada"}
+        </div>
+        ${listaActiva.descripcion ? `<div class="lista-coleccion-desc">${escaparHTML(listaActiva.descripcion)}</div>` : ""}
+      </div>
+      <button type="button" id="btn-lista-salir" class="tarjeta-cerrar" style="position:static; flex-shrink:0;" aria-label="Salir de la lista">✕</button>
+    </div>
+    <div class="banner-lista-acciones">
+      ${btnLikeHTML}
+      ${listaActiva.publica ? `<button type="button" id="btn-lista-compartir" class="btn-secundario" style="margin-top:0; padding:6px 12px; font-size:12.5px;">📤 Compartir</button>` : ""}
+    </div>
+  `;
+  banner.style.display = "block";
+
+  document.getElementById("btn-lista-salir").onclick = salirDeListaActiva;
+  const btnShare = document.getElementById("btn-lista-compartir");
+  if (btnShare) btnShare.onclick = () => compartirLista(listaActiva);
+  const btnLike = document.getElementById("btn-lista-like");
+  if (btnLike) btnLike.onclick = () => toggleLikeLista(listaActiva);
+}
+
+function activarListaEnFeed(lista, actualizarUrl = true) {
+  listaActiva = lista;
+  soloFavoritos = false;
+  categoriaActiva = "Todas";
+  subcategoriaActiva = "Todas";
+  modoLista = "negocios";
+
+  if (actualizarUrl && lista.publica) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lista", lista.id);
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }
+
+  dibujarCategorias();
+  dibujarSubcategorias();
+  mostrarVista("principal");
+  cambiarVistaListaMapa("lista");
+}
+
+function salirDeListaActiva() {
+  listaActiva = null;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("lista")) {
+    url.searchParams.delete("lista");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }
+  sincronizarControlesVista();
+  dibujarTiendas();
+}
+
+async function cargarListaPorId(id) {
+  try {
+    const snap = await getDoc(doc(db, "listas", id));
+    if (!snap.exists()) {
+      alert("Esta lista ya no existe o el enlace es incorrecto.");
+      return;
+    }
+    activarListaEnFeed(normalizarListaDoc(snap.id, snap.data()), false);
+  } catch {
+    if (!usuarioActual) {
+      listaPendienteId = id;
+    } else {
+      alert("Esta lista es privada o no tienes permiso para verla.");
+    }
+  }
+}
+
+async function toggleLikeLista(lista) {
+  if (!usuarioActual) { mostrarVista("cuenta"); return; }
+  const yaLike = (lista.likedBy || []).includes(usuarioActual.uid);
+  try {
+    await updateDoc(doc(db, "listas", lista.id), {
+      likedBy: yaLike ? arrayRemove(usuarioActual.uid) : arrayUnion(usuarioActual.uid),
+      likesCount: increment(yaLike ? -1 : 1)
+    });
+    if (yaLike) {
+      lista.likedBy = lista.likedBy.filter(uid => uid !== usuarioActual.uid);
+      lista.likesCount = Math.max(0, (lista.likesCount || 0) - 1);
+    } else {
+      lista.likedBy = [...(lista.likedBy || []), usuarioActual.uid];
+      lista.likesCount = (lista.likesCount || 0) + 1;
+    }
+    renderBannerListaActiva();
+  } catch {
+    alert("No se pudo actualizar tu corazón.");
+  }
+}
+
+async function compartirLista(lista) {
+  if (!lista.publica) {
+    mostrarAvisoListas("Cambia esta lista a Pública en Editar para poder compartirla.", true);
+    return;
+  }
+  const url = `${window.location.origin}${window.location.pathname}?lista=${encodeURIComponent(lista.id)}`;
+  const text = `Mira mi lista "${lista.titulo}" en Tianguis Mérida 🛍️`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: lista.titulo, text, url });
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    mostrarAvisoListas("✓ Enlace copiado para compartir.");
+    if (document.getElementById("vista-listas").style.display !== "block") {
+      alert("Enlace copiado. ¡Compártelo en WhatsApp o Instagram!");
+    }
+  } catch {
+    prompt("Copia este enlace para compartir tu lista:", url);
+  }
+}
+
+function abrirVistaListas() {
+  if (!usuarioActual) { mostrarVista("cuenta"); return; }
+  mostrarVista("listas");
+  document.getElementById("listas-contenedor").innerHTML = `<div class="nota-chica" style="text-align:center; padding:18px 0;">Cargando tus listas...</div>`;
+  cargarMisListas().then(dibujarMisListas);
+}
+
+function dibujarMisListas() {
+  const cont = document.getElementById("listas-contenedor");
+  cont.innerHTML = "";
+
+  // Acceso rápido a Favoritos por defecto
+  const totalFavs = perfilUsuario?.favoritos?.length || 0;
+  const favCard = document.createElement("div");
+  favCard.className = "lista-coleccion-card";
+  favCard.innerHTML = `
+    <div class="lista-coleccion-top">
+      <div class="lista-coleccion-titulo">♥ Mis favoritos</div>
+      <span class="lista-vis-badge lista-vis-privada">Predeterminada</span>
+    </div>
+    <div class="lista-coleccion-meta">${totalFavs} ${totalFavs === 1 ? "negocio guardado" : "negocios guardados"}</div>
+    <div class="lista-coleccion-acciones">
+      <button type="button" class="btn-secundario btn-ver-favs">Ver favoritos</button>
+    </div>
+  `;
+  favCard.querySelector(".btn-ver-favs").onclick = () => {
+    salirDeListaActiva();
+    soloFavoritos = true;
+    modoLista = "negocios";
+    mostrarVista("principal");
+    cambiarVistaListaMapa("lista");
+  };
+  cont.appendChild(favCard);
+
+  if (!misListas.length) {
+    const empty = document.createElement("div");
+    empty.className = "sin-resultados";
+    empty.style.padding = "24px 12px";
+    empty.textContent = "Aún no tienes colecciones propias. Crea una con “+ Nueva” o guarda negocios desde su perfil.";
+    cont.appendChild(empty);
+    return;
+  }
+
+  misListas.forEach(lista => {
+    const n = (lista.tiendaIds || []).length;
+    const card = document.createElement("div");
+    card.className = "lista-coleccion-card";
+    card.innerHTML = `
+      <div class="lista-coleccion-top">
+        <div class="lista-coleccion-titulo">${escaparHTML(lista.titulo)}</div>
+        <span class="lista-vis-badge ${lista.publica ? "lista-vis-publica" : "lista-vis-privada"}">
+          ${lista.publica ? "Pública" : "Privada"}
+        </span>
+      </div>
+      ${lista.descripcion ? `<div class="lista-coleccion-desc">${escaparHTML(lista.descripcion)}</div>` : ""}
+      <div class="lista-coleccion-meta">
+        ${n} ${n === 1 ? "negocio" : "negocios"}${lista.publica ? ` · ♥ ${Math.max(0, lista.likesCount || 0)}` : ""}
+      </div>
+      <div class="lista-coleccion-acciones">
+        <button type="button" class="btn-secundario btn-ver-l">Ver</button>
+        <button type="button" class="btn-secundario btn-share-l">Compartir</button>
+        <button type="button" class="btn-secundario btn-edit-l">Editar</button>
+      </div>
+    `;
+    card.querySelector(".btn-ver-l").onclick = () => activarListaEnFeed(lista, true);
+    card.querySelector(".btn-share-l").onclick = () => compartirLista(lista);
+    card.querySelector(".btn-edit-l").onclick = () => abrirModalEditarLista(lista);
+    cont.appendChild(card);
+  });
+}
+
+async function abrirModalGuardarEnLista(t) {
+  if (!usuarioActual) { mostrarVista("cuenta"); return; }
+  tiendaParaGuardarEnLista = t;
+  document.getElementById("guardar-lista-tienda-nombre").textContent = t.nombre;
+  document.getElementById("input-nueva-lista-rapida").value = "";
+  document.getElementById("chk-nueva-lista-publica").checked = true;
+  document.getElementById("guardar-lista-feedback").style.display = "none";
+  document.getElementById("guardar-lista-opciones").innerHTML = `<div class="nota-chica" style="text-align:center; padding:14px 0;">Cargando listas...</div>`;
+  document.getElementById("modal-guardar-en-lista").style.display = "flex";
+
+  await cargarMisListas();
+  dibujarOpcionesGuardarEnLista();
+}
+
+function dibujarOpcionesGuardarEnLista() {
+  const cont = document.getElementById("guardar-lista-opciones");
+  const t = tiendaParaGuardarEnLista;
+  if (!t) return;
+  cont.innerHTML = "";
+
+  if (!misListas.length) {
+    cont.innerHTML = `<div class="nota-chica" style="text-align:center; padding:14px 8px;">Todavía no creas listas. Escribe un nombre abajo para armar la primera.</div>`;
+    return;
+  }
+
+  misListas.forEach(lista => {
+    const incluida = (lista.tiendaIds || []).includes(t.id);
+    const n = (lista.tiendaIds || []).length;
+    const item = document.createElement("div");
+    item.className = "guardar-lista-item" + (incluida ? " incluida" : "");
+    item.innerHTML = `
+      <div class="guardar-lista-item-info">
+        <div style="font-weight:700; font-size:14px;">${escaparHTML(lista.titulo)}</div>
+        <div class="nota-chica">${n} ${n === 1 ? "negocio" : "negocios"} · ${lista.publica ? "Pública" : "Privada"}</div>
+      </div>
+      <div class="guardar-lista-check">${incluida ? "✓" : "+"}</div>
+    `;
+    item.onclick = async () => {
+      try {
+        await updateDoc(doc(db, "listas", lista.id), {
+          tiendaIds: incluida ? arrayRemove(t.id) : arrayUnion(t.id),
+          actualizadoEn: serverTimestamp()
+        });
+        lista.tiendaIds = incluida
+          ? lista.tiendaIds.filter(id => id !== t.id)
+          : [...lista.tiendaIds, t.id];
+        if (listaActiva && listaActiva.id === lista.id) {
+          listaActiva = lista;
+          renderBannerListaActiva();
+          dibujarTiendas();
+        }
+        dibujarOpcionesGuardarEnLista();
+        mostrarFeedbackGuardarLista(incluida ? `Quitado de "${lista.titulo}"` : `✓ Guardado en "${lista.titulo}"`);
+      } catch {
+        mostrarFeedbackGuardarLista("No se pudo actualizar la lista.", true);
+      }
+    };
+    cont.appendChild(item);
+  });
+}
+
+async function crearListaEnFirestore({ titulo, descripcion, publica, tiendaIdsIniciales = [] }) {
+  const payload = {
+    ownerUid: usuarioActual.uid,
+    ownerNombre: perfilUsuario?.nombreUsuario || usuarioActual.email?.split("@")[0] || "usuario",
+    titulo,
+    descripcion,
+    publica,
+    tiendaIds: tiendaIdsIniciales,
+    likesCount: 0,
+    likedBy: [],
+    creadoEn: serverTimestamp(),
+    actualizadoEn: serverTimestamp()
+  };
+  const ref = await addDoc(collection(db, "listas"), payload);
+  const nueva = normalizarListaDoc(ref.id, { ...payload, actualizadoMs: Date.now() });
+  misListas.unshift(nueva);
+  return nueva;
+}
+
+document.getElementById("btn-crear-lista-rapida").onclick = async () => {
+  if (!usuarioActual || !tiendaParaGuardarEnLista) return;
+  const titulo = document.getElementById("input-nueva-lista-rapida").value.trim();
+  const publica = document.getElementById("chk-nueva-lista-publica").checked;
+  if (titulo.length < 2) {
+    mostrarFeedbackGuardarLista("Escribe un nombre de al menos 2 caracteres.", true);
+    return;
+  }
+  if (contieneOfensa(titulo)) {
+    mostrarFeedbackGuardarLista("Ese nombre contiene palabras no permitidas.", true);
+    return;
+  }
+  const btn = document.getElementById("btn-crear-lista-rapida");
+  btn.disabled = true;
+  try {
+    const nueva = await crearListaEnFirestore({
+      titulo,
+      descripcion: "",
+      publica,
+      tiendaIdsIniciales: [tiendaParaGuardarEnLista.id]
+    });
+    document.getElementById("input-nueva-lista-rapida").value = "";
+    dibujarOpcionesGuardarEnLista();
+    mostrarFeedbackGuardarLista(`✓ Guardado en "${nueva.titulo}"`);
+  } catch {
+    mostrarFeedbackGuardarLista("No se pudo crear la lista. Revisa reglas de Firestore.", true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function abrirModalEditarLista(lista = null) {
+  listaEnEdicion = lista;
+  const esEdicion = !!lista;
+  document.getElementById("modal-editar-lista-titulo").textContent = esEdicion ? "Editar lista" : "Nueva lista";
+  document.getElementById("edit-lista-titulo").value = esEdicion ? lista.titulo : "";
+  document.getElementById("edit-lista-desc").value = esEdicion ? lista.descripcion : "";
+  document.getElementById("chk-edit-lista-publica").checked = esEdicion ? lista.publica : true;
+  document.getElementById("edit-lista-error").style.display = "none";
+  document.getElementById("btn-eliminar-lista").style.display = esEdicion ? "block" : "none";
+
+  const wrapTiendas = document.getElementById("edit-lista-tiendas-wrap");
+  if (esEdicion && (lista.tiendaIds || []).length) {
+    wrapTiendas.style.display = "block";
+    renderTiendasEnModalEdicion();
+  } else {
+    wrapTiendas.style.display = "none";
+  }
+
+  document.getElementById("modal-editar-lista").style.display = "flex";
+}
+
+function renderTiendasEnModalEdicion() {
+  const cont = document.getElementById("edit-lista-tiendas-lista");
+  const ids = listaEnEdicion?.tiendaIds || [];
+  cont.innerHTML = "";
+  if (!ids.length) {
+    document.getElementById("edit-lista-tiendas-wrap").style.display = "none";
+    return;
+  }
+  ids.forEach(tid => {
+    const t = tiendas.find(x => x.id === tid);
+    const row = document.createElement("div");
+    row.className = "edit-lista-tienda-row";
+    row.innerHTML = `
+      <span>${escaparHTML(t?.nombre || "Negocio")}</span>
+      <button type="button" class="btn-borrar-item" aria-label="Quitar">✕</button>
+    `;
+    row.querySelector("button").onclick = async () => {
+      try {
+        await updateDoc(doc(db, "listas", listaEnEdicion.id), {
+          tiendaIds: arrayRemove(tid),
+          actualizadoEn: serverTimestamp()
+        });
+        listaEnEdicion.tiendaIds = listaEnEdicion.tiendaIds.filter(id => id !== tid);
+        if (listaActiva && listaActiva.id === listaEnEdicion.id) {
+          listaActiva = listaEnEdicion;
+          renderBannerListaActiva();
+          dibujarTiendas();
+        }
+        renderTiendasEnModalEdicion();
+        dibujarMisListas();
+      } catch {
+        const errEl = document.getElementById("edit-lista-error");
+        errEl.textContent = "No se pudo quitar el negocio.";
+        errEl.style.display = "block";
+      }
+    };
+    cont.appendChild(row);
+  });
+}
+
+document.getElementById("btn-guardar-editar-lista").onclick = async () => {
+  const errEl = document.getElementById("edit-lista-error");
+  errEl.style.display = "none";
+  const titulo = document.getElementById("edit-lista-titulo").value.trim();
+  const descripcion = document.getElementById("edit-lista-desc").value.trim();
+  const publica = document.getElementById("chk-edit-lista-publica").checked;
+
+  if (titulo.length < 2) {
+    errEl.textContent = "El nombre debe tener al menos 2 caracteres.";
+    errEl.style.display = "block";
+    return;
+  }
+  if (contieneOfensa(titulo) || contieneOfensa(descripcion)) {
+    errEl.textContent = "El nombre o descripción contiene palabras no permitidas.";
+    errEl.style.display = "block";
+    return;
+  }
+
+  const btn = document.getElementById("btn-guardar-editar-lista");
+  btn.disabled = true;
+  try {
+    if (listaEnEdicion) {
+      await updateDoc(doc(db, "listas", listaEnEdicion.id), {
+        titulo, descripcion, publica, actualizadoEn: serverTimestamp()
+      });
+      listaEnEdicion.titulo = titulo;
+      listaEnEdicion.descripcion = descripcion;
+      listaEnEdicion.publica = publica;
+      if (listaActiva && listaActiva.id === listaEnEdicion.id) {
+        listaActiva = listaEnEdicion;
+        renderBannerListaActiva();
+      }
+      mostrarAvisoListas("✓ Lista actualizada.");
+    } else {
+      await crearListaEnFirestore({ titulo, descripcion, publica });
+      mostrarAvisoListas("✓ Lista creada.");
+    }
+    document.getElementById("modal-editar-lista").style.display = "none";
+    dibujarMisListas();
+  } catch {
+    errEl.textContent = "No se pudo guardar la lista. Revisa reglas de Firestore.";
+    errEl.style.display = "block";
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+document.getElementById("btn-eliminar-lista").onclick = async () => {
+  if (!listaEnEdicion) return;
+  if (!confirm(`¿Eliminar la lista "${listaEnEdicion.titulo}"?`)) return;
+  try {
+    const id = listaEnEdicion.id;
+    await deleteDoc(doc(db, "listas", id));
+    misListas = misListas.filter(l => l.id !== id);
+    if (listaActiva && listaActiva.id === id) salirDeListaActiva();
+    document.getElementById("modal-editar-lista").style.display = "none";
+    dibujarMisListas();
+    mostrarAvisoListas("Lista eliminada.");
+  } catch {
+    const errEl = document.getElementById("edit-lista-error");
+    errEl.textContent = "No se pudo eliminar la lista.";
+    errEl.style.display = "block";
+  }
+};
+
+document.getElementById("menu-btn-listas").onclick = () => { cerrarMenu(); abrirVistaListas(); };
+document.getElementById("btn-volver-listas").onclick = () => mostrarVista("principal");
+document.getElementById("btn-abrir-crear-lista").onclick = () => abrirModalEditarLista(null);
+document.getElementById("btn-cerrar-guardar-lista").onclick = () => {
+  document.getElementById("modal-guardar-en-lista").style.display = "none";
+};
+document.getElementById("modal-guardar-en-lista").onclick = (e) => {
+  if (e.target.id === "modal-guardar-en-lista") e.target.style.display = "none";
+};
+document.getElementById("btn-cerrar-editar-lista").onclick = () => {
+  document.getElementById("modal-editar-lista").style.display = "none";
+};
+document.getElementById("modal-editar-lista").onclick = (e) => {
+  if (e.target.id === "modal-editar-lista") e.target.style.display = "none";
+};
+
+// Leer ?lista=ID si alguien abrió un enlace compartido
+const paramListaURL = new URLSearchParams(window.location.search).get("lista");
+if (paramListaURL) cargarListaPorId(paramListaURL);
