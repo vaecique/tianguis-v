@@ -594,8 +594,9 @@ function sincronizarControlesVista() {
 
   document.querySelectorAll("#selector-contenido-lista .tab-contenido-lista").forEach(btn => {
     btn.classList.toggle("activa", btn.dataset.modo === modoLista);
-    renderBannerListaActiva();
   });
+
+  renderBannerListaActiva();
 }
 
 function dibujarFiltrosZonas() {
