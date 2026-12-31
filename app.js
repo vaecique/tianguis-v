@@ -1445,16 +1445,35 @@ function mostrarTarjetaTianguis(tf) {
 // ============================================
 // PERFIL PÚBLICO DE TIENDA (CUADRÍCULA MARKETPLACE + DETALLE ORIGINAL)
 // ============================================
-function abrirDetalleProducto(p) {
+function abrirDetalleProducto(p, t = null) {
+  productoDetalleActual = { p, t };
   const imgWrap = document.getElementById("detalle-prod-img-wrap");
   imgWrap.innerHTML = p.foto
     ? `<img src="${p.foto}" style="max-width:100%; max-height:60vh; object-fit:contain; border-radius:12px;" alt="${p.nombre}">`
     : "";
   document.getElementById("detalle-prod-nombre").textContent = p.nombre;
- document.getElementById("detalle-prod-precio").textContent = formatearPrecio(p.precio);
+  document.getElementById("detalle-prod-precio").textContent = formatearPrecio(p.precio);
   document.getElementById("detalle-prod-estado").innerHTML = badgeEstadoHTML(p.estado);
+  const btnPreg = document.getElementById("btn-preguntar-prod");
+  if (btnPreg) btnPreg.style.display = t ? "block" : "none";
   document.getElementById("modal-producto-detalle").style.display = "flex";
 }
+
+document.getElementById("btn-preguntar-prod").onclick = () => {
+  if (!productoDetalleActual?.t) return;
+  const { p, t } = productoDetalleActual;
+  document.getElementById("modal-producto-detalle").style.display = "none";
+  abrirChatConTienda(t);
+  setTimeout(() => {
+    const chatInput = document.getElementById("chat-input-texto");
+    if (chatInput && vistaActual === "chat") {
+      const precioTxt = p.precio ? ` (${formatearPrecio(p.precio)})` : "";
+      chatInput.value = `Hola ${t.nombre}, me interesa "${p.nombre}"${precioTxt}. ¿Lo tienes disponible?`;
+      chatInput.focus();
+    }
+  }, 200);
+};
+
 document.getElementById("btn-cerrar-prod-detalle").onclick = () => document.getElementById("modal-producto-detalle").style.display = "none";
 
 function renderCatalogoAgrupado(items, contenedor) {
