@@ -2103,10 +2103,6 @@ initChat({
   getPerfil: () => perfilUsuario,
   mostrarVista
 });
-document.getElementById("menu-btn-pedidos").onclick = () => {
-  cerrarMenu();
-  abrirListaPedidos();
-};
 
 initEnviosTianguis({ getUsuario: () => usuarioActual, getPerfil: () => perfilUsuario });
 document.getElementById("btn-ir-activar-envios").onclick = abrirModalActivarEnvios;
@@ -2126,10 +2122,7 @@ document.getElementById("btn-cambiar-pass").onclick = async () => {
   }
 };
 
-document.getElementById("menu-btn-repartidor").onclick = () => {
-  cerrarMenu();
-  window.location.href = "https://tianguis-envios.vercel.app/";
-};
+document.getElementById("perfil-btn-repartidor").onclick = () => { window.location.href = " https://tianguis-envios.vercel.app/"; };
 
 aplicarFiltrosEnVivo({
   soloLetrasIds: ["registro-usuario"],
