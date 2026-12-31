@@ -725,7 +725,8 @@ function cambiarVistaListaMapa(nombre) {
   document.getElementById("lista-tiendas").style.display = nombre === "lista" ? "flex" : "none";
   document.getElementById("mapa-contenedor").style.display = nombre === "mapa" ? "block" : "none";
   document.body.classList.toggle("modo-mapa", nombre === "mapa");
-  if (nombre === "lista") cerrarTarjetaMapa();
+  sincronizarControlesVista();
+  if (nombre === "lista") { cerrarTarjetaMapa(); dibujarTiendas(); }
   if (nombre === "mapa") { if (!mapa) inicializarMapa(); else mapa.resize(); dibujarMarcadoresMapa(); }
 }
 
