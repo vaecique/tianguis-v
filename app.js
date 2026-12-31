@@ -11,8 +11,8 @@ import {
   updatePassword
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  collection, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
-  query, orderBy, limit, increment,
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc,
+  query, where, orderBy, limit, increment,
   onSnapshot, arrayUnion, arrayRemove, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -173,7 +173,12 @@ let tipsActuales = [];
 let ordenTipsActual = "relevantes"; // "relevantes" | "recientes"
 let tagTipSeleccionado = "";
 const conteoTipsCache = {};
-
+// Estado colecciones / listas personalizadas
+let misListas = [];
+let listaActiva = null;
+let listaPendienteId = null;
+let tiendaParaGuardarEnLista = null;
+let listaEnEdicion = null;
 let mapa = null;
 let negocioSeleccionadoEnMapa = null;
 
@@ -264,7 +269,7 @@ function textoCategorias(t) {
 }
 
 function mostrarVista(nombre, tiendaId = null) {
-  ["principal", "perfil", "vendedor", "cuenta", "pedidos", "chat"].forEach(v => {
+  ["principal", "perfil", "vendedor", "cuenta", "pedidos", "chat" "listas"].forEach(v => {
     const el = document.getElementById(`vista-${v}`);
     if (!el) return;
     el.style.display = v === nombre ? (v === "chat" ? "flex" : "block") : "none";
@@ -880,7 +885,6 @@ function inicializarMapa() {
   mapa.on("load", () => {
     registrarEmojisEnMapa(mapa);
 
-    // 1. Polígono de Caucel
     // 1. Polígono de Caucel
     mapa.addSource("zona-caucel", {
       type: "geojson",
