@@ -1759,7 +1759,6 @@ document.getElementById("btn-buscar").onclick = () => {
 };
 document.getElementById("btn-cerrar-busqueda").onclick = cerrarBusqueda;
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
-inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
 dibujarCategorias();
 cambiarVistaListaMapa("mapa");
