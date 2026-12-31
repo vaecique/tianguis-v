@@ -1035,3 +1035,192 @@ body.modo-busqueda .banner-lista-activa {
   background: var(--fondo);
   font-size: 13px;
 }
+
+/* ===== REDISEÑO: HEADER COMPACTO + NAV INFERIOR GLASS + HUB PERFIL ===== */
+body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+body.modo-mapa {
+  padding-bottom: 0;
+}
+
+#vista-perfil,
+#vista-pedidos,
+#vista-listas,
+#vista-cuenta {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Header idéntico y compacto en Mapa y Lista */
+header,
+body.modo-mapa header {
+  padding: 12px 20px;
+  background: var(--fondo-card);
+  border-bottom: 1px solid var(--borde);
+  box-shadow: 0 1px 8px rgba(43, 29, 20, 0.08);
+  position: relative;
+  z-index: 3;
+}
+
+.logo,
+.logo-home,
+body.modo-mapa .logo {
+  font-family: 'Alfa Slab One', serif;
+  font-size: 20px;
+  color: var(--principal);
+  letter-spacing: 0.5px;
+  margin-left: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-block;
+}
+
+/* Mantiene el logo grande en el formulario de login/registro */
+.cuenta-encabezado .logo {
+  font-size: 28px;
+  cursor: default;
+}
+
+/* La barra superior solo aparece al activar la búsqueda */
+.barra-controles {
+  display: none;
+  padding: 10px 16px 4px;
+  position: relative;
+  z-index: 4;
+}
+
+body.modo-busqueda .barra-controles {
+  display: flex;
+}
+
+body.modo-busqueda .burbuja-buscar {
+  width: 38px;
+  height: 38px;
+}
+
+/* Sube la tarjeta del mapa para no chocar con el menú inferior */
+.tarjeta-mapa {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 20;
+}
+
+/* Barra inferior flotante translúcida */
+.nav-inferior {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: min(calc(100% - 28px), 390px);
+  height: 60px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(253, 246, 236, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 10px 30px rgba(43, 29, 20, 0.16),
+    0 0 0 1px rgba(255, 255, 255, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  z-index: 60;
+}
+
+.nav-pill-indicador {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / 5);
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    0 2px 10px rgba(43, 29, 20, 0.10),
+    0 0 0 1px rgba(193, 68, 14, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transform: translateX(calc(var(--nav-index, 0) * 100%));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nav-btn {
+  flex: 1;
+  height: 48px;
+  border: none;
+  background: transparent;
+  color: var(--texto-tenue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease, transform 0.15s ease;
+}
+
+.nav-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nav-btn.activo {
+  color: var(--principal);
+}
+
+.nav-btn:active {
+  transform: scale(0.92);
+}
+
+/* Se oculta en chat y formulario de vendedor para no estorbar barras/campos */
+body.ocultar-nav .nav-inferior {
+  display: none;
+}
+
+/* Opcional en iOS: si el teclado tapa/empuja la pill al buscar, descomenta la línea de abajo */
+/* body.modo-busqueda .nav-inferior { display: none; } */
+
+/* Hub de Mi perfil */
+.perfil-menu-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perfil-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--borde);
+  background: var(--fondo-card);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.perfil-menu-derecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.perfil-menu-chevron {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--texto-tenue);
+}
+
+.perfil-menu-item .menu-contador {
+  float: none;
+}
