@@ -80,27 +80,25 @@ export async function abrirChatConTienda(tienda, mensajePrefill = "") {
   if (!user) { _mostrarVista("cuenta"); return; }
 
   if (tienda.id === user.uid) {
-    alert("Esta es tu propia tienda. Revisa tus mensajes en 'Mis pedidos → Ventas'.");
+    alert("Esta es tu propia tienda. Revisa tus mensajes en 'Mensajes → Ventas de mi tienda'.");
     return;
   }
 
-  // Buscar si ya existe un chat activo con esta tienda
   const q = query(collection(db, "pedidos"), where("compradorUid", "==", user.uid));
   const snap = await getDocs(q);
   const existente = snap.docs.find(d => d.data().tiendaId === tienda.id && d.data().estado !== "completado");
 
   if (existente) {
-    abrirChatPorId(existente.id);
+    abrirChatPorId(existente.id, mensajePrefill);
     return;
   }
 
-  // Crear nuevo pedido/chat
   const nuevoRef = await addDoc(collection(db, "pedidos"), {
     tiendaId: tienda.id,
     tiendaNombre: tienda.nombre || "Tienda",
     compradorUid: user.uid,
     compradorNombre: perfil?.nombreUsuario || "Comprador",
-    estado: "negociando", // negociando | ticket_enviado | pagado
+    estado: "negociando",
     ticket: null,
     pagado: false,
     ultimoMensaje: "Inició una cotización",
@@ -109,7 +107,7 @@ export async function abrirChatConTienda(tienda, mensajePrefill = "") {
   });
 
   await enviarMensaje(nuevoRef.id, `Hola ${tienda.nombre}, quiero cotizar un pedido.`, "texto");
-  abrirChatPorId(nuevoRef.id);
+  abrirChatPorId(nuevoRef.id, mensajePrefill);
 }
 
 // ============================================
@@ -206,10 +204,16 @@ function detenerEscuchaChat() {
   pedidoActualData = null;
 }
 
-function abrirChatPorId(pedidoId) {
+function abrirChatPorId(pedidoId, mensajePrefill = "") {
   detenerEscuchaChat();
   pedidoActualId = pedidoId;
   _mostrarVista("chat");
+
+  const inputChat = document.getElementById("chat-input-texto");
+  if (inputChat) {
+    inputChat.value = mensajePrefill || "";
+    if (mensajePrefill) setTimeout(() => inputChat.focus(), 100);
+  }
 
   const user = _getUsuario();
 
