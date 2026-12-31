@@ -1757,6 +1757,7 @@ inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(
 inputBusqueda.oninput = (e) => { textoBusqueda = e.target.value; dibujarTiendas(); };
 
 dibujarCategorias();
+cambiarVistaListaMapa("mapa");
 
 initChat({
   getUsuario: () => usuarioActual,
