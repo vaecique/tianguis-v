@@ -1605,7 +1605,6 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
   document.getElementById("btn-guardar-en-lista").onclick = () => abrirModalGuardarEnLista(t);
   document.getElementById("btn-abrir-chat-tienda").onclick = () => abrirChatConTienda(t);
   mostrarVista("perfil", t.id);
-  tiendaPerfilActual = t;
 }
 
 async function alternarFavorito(t) {
