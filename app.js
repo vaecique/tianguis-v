@@ -1511,7 +1511,7 @@ function renderCatalogoAgrupado(items, contenedor) {
   });
 }
 
-function abrirPerfilTienda(t) {
+function abrirPerfilTienda(t, opciones = {}) {
   tiendaPerfilActual = t;
   document.getElementById("perfil-portada").style.backgroundImage = t.fotoPortada ? `url(${t.fotoPortada})` : "";
   const avatarEl = document.getElementById("perfil-avatar");
