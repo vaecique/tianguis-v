@@ -594,6 +594,7 @@ function sincronizarControlesVista() {
 
   document.querySelectorAll("#selector-contenido-lista .tab-contenido-lista").forEach(btn => {
     btn.classList.toggle("activa", btn.dataset.modo === modoLista);
+    renderBannerListaActiva();
   });
 }
 
@@ -674,6 +675,8 @@ function obtenerTiendasFiltradas() {
       const km = (origenCot && coords) ? calcularDistanciaKm(origenCot.lat, origenCot.lng, coords.lat, coords.lng) : null;
       return { ...t, coordsActivas: coords, distanciaKm: km, costoEnvio: calcularTarifaEnvio(km), esFavorito: favs.has(t.id) };
     })
+    .filter(t => !idsLista || idsLista.has(t.id))
+    .filter(t => idsLista || !soloFavoritos || t.esFavorito)
     .filter(t => !soloFavoritos || t.esFavorito)
     .filter(t => categoriaActiva === "Todas" || (t.categorias || []).includes(categoriaActiva))
     .filter(t => subcategoriaActiva === "Todas" || (t.subcategorias || []).includes(subcategoriaActiva))
@@ -702,8 +705,7 @@ function obtenerCentroZona(z) {
 
 function obtenerZonasFiltradas({ soloPorBusqueda = false } = {}) {
   const q = textoBusqueda.trim();
-  if (soloPorBusqueda && (!q || soloFavoritos)) return [];
-
+ if (soloPorBusqueda && (!q || soloFavoritos || listaActiva)) return [];
   const diaHoy = new Date().getDay();
   const origen = obtenerPuntoCotizacion();
 
