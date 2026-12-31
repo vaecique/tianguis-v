@@ -1589,9 +1589,8 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
     </div>
   </div>
 `;
-      card.onclick = () => abrirDetalleProducto(p);
-      tiendaPerfilActual = t;
-      grid.appendChild(card);
+    card.onclick = () => abrirDetalleProducto(p, t);
+    grid.appendChild(card);
     });
   }
 
