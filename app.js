@@ -144,6 +144,14 @@ const subcategoriasPorCategoria = {
   ]
 };
 
+const FILTROS_ZONAS = [
+  { key: "todos", label: "Todos", emoji: "" },
+  { key: "hoy", label: "Abiertos hoy", emoji: "🟢" },
+  { key: "tianguis", label: "Tianguis", emoji: "🎪" },
+  { key: "mercado", label: "Mercados", emoji: "🧺" },
+  { key: "zona_comercio", label: "Zonas", emoji: "🛍️" }
+];
+
 // ============================================
 // ESTADO GLOBAL
 // ============================================
@@ -155,6 +163,9 @@ let categoriaActiva = "Todas";
 let subcategoriaActiva = "Todas";
 let textoBusqueda = "";
 let soloFavoritos = false;
+let modoLista = "negocios";     // "negocios" | "zonas"
+let filtroZonaActivo = "todos"; // "todos" | "hoy" | "tianguis" | "mercado" | "zona_comercio"
+
 
 let mapa = null;
 let negocioSeleccionadoEnMapa = null;
@@ -547,6 +558,42 @@ function dibujarSubcategorias() {
   });
 }
 
+function sincronizarControlesVista() {
+  const enLista = document.getElementById("lista-tiendas").style.display === "flex";
+  const selWrap = document.getElementById("selector-contenido-lista");
+  const catsEl = document.getElementById("categorias");
+  const subsEl = document.getElementById("subcategorias");
+  const filtrosZonasEl = document.getElementById("filtros-zonas");
+
+  if (selWrap) selWrap.style.display = enLista ? "flex" : "none";
+
+  const mostrarZonas = enLista && modoLista === "zonas";
+  if (catsEl) catsEl.style.display = mostrarZonas ? "none" : "flex";
+  if (subsEl) subsEl.style.display = mostrarZonas ? "none" : "flex";
+  if (filtrosZonasEl) filtrosZonasEl.style.display = mostrarZonas ? "flex" : "none";
+
+  document.querySelectorAll("#selector-contenido-lista .tab-contenido-lista").forEach(btn => {
+    btn.classList.toggle("activa", btn.dataset.modo === modoLista);
+  });
+}
+
+function dibujarFiltrosZonas() {
+  const cont = document.getElementById("filtros-zonas");
+  if (!cont) return;
+  cont.innerHTML = "";
+  FILTROS_ZONAS.forEach(f => {
+    const pill = document.createElement("div");
+    pill.className = "pill" + (f.key === filtroZonaActivo ? " activa" : "");
+    pill.textContent = f.emoji ? `${f.emoji} ${f.label}` : f.label;
+    pill.onclick = () => {
+      filtroZonaActivo = f.key;
+      dibujarFiltrosZonas();
+      dibujarTiendas();
+    };
+    cont.appendChild(pill);
+  });
+}
+
 function obtenerPuntoCotizacion() {
   const dir = perfilUsuario?.direccionEntrega;
   if (dir?.lat && dir?.lng) return { lat: dir.lat, lng: dir.lng };
@@ -633,81 +680,40 @@ function obtenerCentroZona(z) {
   };
 }
 
-function obtenerZonasFiltradas() {
-  const q = textoBusqueda.trim();
-  if (!q || soloFavoritos) return [];
-  const diaHoy = new Date().getDay();
-  return ZONAS_COMERCIALES.filter(z => {
-    const bolsa = `${z.nombre} ${z.lugar} ${z.categoria} ${z.diasTexto}`;
-    return coincideAproximado(bolsa, q);
-  }).map(z => ({ ...z, activoHoy: z.dias.includes(diaHoy), centro: obtenerCentroZona(z) }));
+function sincronizarControlesVista() {
+  const enLista = document.getElementById("lista-tiendas").style.display === "flex";
+  const selWrap = document.getElementById("selector-contenido-lista");
+  const catsEl = document.getElementById("categorias");
+  const subsEl = document.getElementById("subcategorias");
+  const filtrosZonasEl = document.getElementById("filtros-zonas");
+
+  if (selWrap) selWrap.style.display = enLista ? "flex" : "none";
+
+  const mostrarZonas = enLista && modoLista === "zonas";
+  if (catsEl) catsEl.style.display = mostrarZonas ? "none" : "flex";
+  if (subsEl) subsEl.style.display = mostrarZonas ? "none" : "flex";
+  if (filtrosZonasEl) filtrosZonasEl.style.display = mostrarZonas ? "flex" : "none";
+
+  document.querySelectorAll("#selector-contenido-lista .tab-contenido-lista").forEach(btn => {
+    btn.classList.toggle("activa", btn.dataset.modo === modoLista);
+  });
 }
 
-function dibujarTiendas() {
-  const cont = document.getElementById("lista-tiendas");
-  const lista = obtenerTiendasFiltradas();
-  const zonasEncontradas = obtenerZonasFiltradas();
+function dibujarFiltrosZonas() {
+  const cont = document.getElementById("filtros-zonas");
+  if (!cont) return;
   cont.innerHTML = "";
-
-  if (!lista.length && !zonasEncontradas.length) {
-    cont.innerHTML = `<div class="sin-resultados">${soloFavoritos ? "Aún no tienes tiendas en favoritos." : "No encontramos tiendas ni tianguis con ese filtro."}</div>`;
-  } else {
-    // 1. Mostrar Tianguis / Mercados que coincidan con la búsqueda
-    zonasEncontradas.forEach(z => {
-      const icono = z.categoria === "mercado" ? "🧺" : z.categoria === "zona_comercio" ? "🛍️" : "🎪";
-      const card = document.createElement("div");
-      card.className = "tienda-card";
-      card.innerHTML = `
-        <div class="tienda-nombre">${icono} ${z.nombre}</div>
-        <div class="tienda-subfila">
-          <div>
-            <div class="tienda-categoria">📍 ${z.lugar}</div>
-            <div class="tienda-badge">🗓️ ${z.diasTexto} · ⏰ ${z.horario}</div>
-          </div>
-          <div class="tienda-meta-derecha">
-            <span class="badge-estado ${z.activoHoy ? "badge-disponible" : "badge-temporada"}">
-              ${z.activoHoy ? "Abierto hoy" : "Hoy no abre"}
-            </span>
-          </div>
-        </div>
-      `;
-      card.onclick = () => {
-        cambiarVistaListaMapa("mapa");
-        setTimeout(() => {
-          mapa?.flyTo({ center: [z.centro.lng, z.centro.lat], zoom: 15.5 });
-          mostrarTarjetaTianguis(z);
-        }, 120);
-      };
-      cont.appendChild(card);
-    });
-
-    // 2. Mostrar Tiendas normales (tu código actual sin cambios)
-    const ahora = Date.now();
-    lista.forEach(t => {
-      const card = document.createElement("div"); card.className = "tienda-card";
-      const envioTxt = textoEnvioCorto(t.costoEnvio);
-      const historiasActivas = t.tipoNegocio === "diario" ? (t.historias || []).filter(h => h.expiraEn > ahora).length : 0;
-      let badge = t.tipoUbicacion === "dias" ? "🗓️ Ubicación por días" : t.tipoUbicacion === "hora" ? "🚐 Negocio móvil" : "";
-      if (historiasActivas > 0) badge += (badge ? " · " : "") + `✨ ${historiasActivas} historia(s) hoy`;
-
-      card.innerHTML = `
-        <div class="tienda-nombre">${t.nombre}</div>
-        <div class="tienda-subfila">
-          <div>
-            <div class="tienda-categoria">${textoCategorias(t)}</div>
-            ${badge ? `<div class="tienda-badge">${badge}</div>` : ""}
-          </div>
-          <div class="tienda-meta-derecha">
-            <div class="tienda-distancia">${textoDistancia(t.distanciaKm)}</div>
-            <div class="tienda-envio-chip">${envioTxt}</div>
-          </div>
-        </div>
-      `;
-      card.onclick = () => { negocioSeleccionadoEnMapa = t; mostrarTarjetaMapa(t); };
-      cont.appendChild(card);
-    });
-  }
-  if (mapa) dibujarMarcadoresMapa();
+  FILTROS_ZONAS.forEach(f => {
+    const pill = document.createElement("div");
+    pill.className = "pill" + (f.key === filtroZonaActivo ? " activa" : "");
+    pill.textContent = f.emoji ? `${f.emoji} ${f.label}` : f.label;
+    pill.onclick = () => {
+      filtroZonaActivo = f.key;
+      dibujarFiltrosZonas();
+      dibujarTiendas();
+    };
+    cont.appendChild(pill);
+  });
 }
 
 // ============================================
