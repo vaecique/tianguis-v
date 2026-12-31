@@ -27,12 +27,17 @@ export function initChat({ getUsuario, getPerfil, mostrarVista }) {
   _mostrarVista = mostrarVista;
 
   // Navegación
-  document.getElementById("btn-volver-pedidos").onclick = () => _mostrarVista("principal");
-  document.getElementById("btn-volver-chat").onclick = () => {
-    detenerEscuchaChat();
-    abrirListaPedidos();
-  };
-
+document.getElementById("btn-volver-pedidos").onclick = () => {
+  detenerEscuchaPedidos();
+  if (window.tianguisVolverDesdePedidos) window.tianguisVolverDesdePedidos();
+  else _mostrarVista("principal");
+};
+document.getElementById("btn-volver-chat").onclick = () => {
+  detenerEscuchaChat();
+  if (window.tianguisVolverDesdeChat) window.tianguisVolverDesdeChat();
+  else abrirListaPedidos();
+};
+  
   // Tabs de Mis Pedidos (Compras vs Ventas)
   document.getElementById("tab-pedidos-compras").onclick = () => cambiarTabPedidos("compras");
   document.getElementById("tab-pedidos-ventas").onclick = () => cambiarTabPedidos("ventas");
@@ -189,6 +194,11 @@ function dibujarListaPedidos() {
 // ============================================
 // PANTALLA DE CHAT EN TIEMPO REAL
 // ============================================
+function detenerEscuchaPedidos() {
+  if (unsubMisCompras) { unsubMisCompras(); unsubMisCompras = null; }
+  if (unsubMisVentas) { unsubMisVentas(); unsubMisVentas = null; }
+}
+
 function detenerEscuchaChat() {
   if (unsubPedido) { unsubPedido(); unsubPedido = null; }
   if (unsubMensajes) { unsubMensajes(); unsubMensajes = null; }
