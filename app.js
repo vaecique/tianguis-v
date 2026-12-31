@@ -1843,18 +1843,44 @@ document.getElementById("btn-vista-mapa").onclick = () => cambiarVistaListaMapa(
 const inputBusqueda = document.getElementById("buscador-input");
 inputBusqueda.value = "";
 
+let vistaAntesDeBuscar = null;
+
 const abrirBusqueda = () => {
+  const enMapa = document.getElementById("mapa-contenedor").style.display === "block";
+  if (!document.body.classList.contains("modo-busqueda")) {
+    vistaAntesDeBuscar = enMapa ? "mapa" : "lista";
+  }
   document.body.classList.add("modo-busqueda");
+
+  if (enMapa) {
+    // Muestra la misma vista previa de resultados que en Lista mientras buscas
+    modoLista = "negocios";
+    document.getElementById("lista-tiendas").style.display = "flex";
+    document.getElementById("mapa-contenedor").style.display = "none";
+    document.body.classList.remove("modo-mapa");
+    cerrarTarjetaMapa();
+    sincronizarControlesVista();
+    dibujarTiendas();
+  }
+
   inputBusqueda.removeAttribute("readonly");
   inputBusqueda.focus();
 };
 
 const cerrarBusqueda = () => {
+  const regresarAMapa = vistaAntesDeBuscar === "mapa";
+  vistaAntesDeBuscar = null;
   document.body.classList.remove("modo-busqueda");
   inputBusqueda.setAttribute("readonly", true);
+  inputBusqueda.blur();
   inputBusqueda.value = "";
   textoBusqueda = "";
-  dibujarTiendas();
+
+  if (regresarAMapa) {
+    cambiarVistaListaMapa("mapa");
+  } else {
+    dibujarTiendas();
+  }
 };
 
 document.getElementById("btn-buscar").onclick = () => {
