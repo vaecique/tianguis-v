@@ -507,7 +507,18 @@ onSnapshot(collection(db, "tiendas"), (snap) => {
 
 if (navigator.geolocation) {
   navigator.geolocation.getCurrentPosition(
-    (pos) => { ubicacionUsuario = { lat: pos.coords.latitude, lng: pos.coords.longitude }; dibujarTiendas(); },
+    (pos) => {
+      ubicacionUsuario = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (mapa && !mapaYaCentradoEnUsuario) {
+        mapaYaCentradoEnUsuario = true;
+        mapa.easeTo({
+          center: [ubicacionUsuario.lng, ubicacionUsuario.lat],
+          zoom: ZOOM_MAPA_INICIAL,
+          duration: 600
+        });
+      }
+      dibujarTiendas();
+    },
     () => {}, { timeout: 6000 }
   );
 }
