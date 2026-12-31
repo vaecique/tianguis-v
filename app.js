@@ -912,7 +912,6 @@ mapa.addSource("tianguis-centros-src", {
         "icon-size": 0.65,
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
-        "text-field": ["get", "nombre"],
         "text-font": ["Noto Sans Regular"],
         "text-size": 11,
         "text-offset": [0, 1.7],
