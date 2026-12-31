@@ -595,3 +595,47 @@ input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
 }
+
+/* Sub-selector dentro de vista Lista */
+.selector-lista-wrap {
+  display: flex;
+  gap: 6px;
+  margin: 10px 20px 0;
+  padding: 4px;
+  background: rgba(193, 68, 14, 0.08);
+  border-radius: 12px;
+}
+
+.tab-contenido-lista {
+  flex: 1 1 auto;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--texto-tenue);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.tab-contenido-lista.activa {
+  background: var(--fondo-card);
+  color: var(--principal);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+#filtros-zonas {
+  padding-top: 10px;
+}
+
+.lista-seccion-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-tenue);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 8px 2px -2px;
+}
