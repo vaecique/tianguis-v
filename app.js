@@ -1442,11 +1442,14 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
   cuerpo.innerHTML = `
     <div class="perfil-nombre">${t.nombre}</div>
     <div class="perfil-ruta">${textoCategorias(t)}</div>
-    <div class="perfil-fila-distancia">
+   <div class="perfil-fila-distancia">
       <div class="perfil-distancia">${textoDistancia(t.distanciaKm)}</div>
-      <button class="btn-favorito ${t.esFavorito ? "activo" : ""}" id="btn-favorito-perfil">
-        <svg viewBox="0 0 24 24" stroke-width="2"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-      </button>
+      <div class="perfil-acciones-icono">
+        <button type="button" class="btn-add-lista" id="btn-guardar-en-lista">📚 + Lista</button>
+        <button class="btn-favorito ${t.esFavorito ? "activo" : ""}" id="btn-favorito-perfil" aria-label="Favorito">
+          <svg viewBox="0 0 24 24" stroke-width="2"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        </button>
+      </div>
     </div>
     ${envioPerfilHTML}
     ${bloqueUbicacion}
@@ -1488,7 +1491,8 @@ const envioPerfilHTML = t.costoEnvio === "cotizar"
   }
 
   document.getElementById("btn-favorito-perfil").onclick = () => alternarFavorito(t);
- document.getElementById("btn-abrir-chat-tienda").onclick = () => abrirChatConTienda(t);
+  document.getElementById("btn-guardar-en-lista").onclick = () => abrirModalGuardarEnLista(t);
+  document.getElementById("btn-abrir-chat-tienda").onclick = () => abrirChatConTienda(t);
   mostrarVista("perfil", t.id);
 }
 
