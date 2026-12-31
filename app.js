@@ -942,12 +942,12 @@ function dibujarTiendas() {
 // MAPA PRINCIPAL
 // ============================================
 function cambiarVistaListaMapa(nombre) {
-  document.getElementById("btn-vista-lista").classList.toggle("activo", nombre === "lista");
-  document.getElementById("btn-vista-mapa").classList.toggle("activo", nombre === "mapa");
+  modoPrincipalActual = nombre;
   document.getElementById("lista-tiendas").style.display = nombre === "lista" ? "flex" : "none";
   document.getElementById("mapa-contenedor").style.display = nombre === "mapa" ? "block" : "none";
   document.body.classList.toggle("modo-mapa", nombre === "mapa");
   sincronizarControlesVista();
+  actualizarNavInferior(vistaActual);
   if (nombre === "lista") { cerrarTarjetaMapa(); dibujarTiendas(); }
   if (nombre === "mapa") { if (!mapa) inicializarMapa(); else mapa.resize(); dibujarMarcadoresMapa(); }
 }
