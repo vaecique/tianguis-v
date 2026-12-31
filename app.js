@@ -1280,10 +1280,7 @@ function mostrarTarjetaTianguis(tf) {
   const textoBtnTips = conteoCache !== undefined  ? `💬 Recomendaciones (${conteoCache})`  : "💬 Recomendaciones de la comunidad";
 
   
-  tarjeta.innerHTML = `
-   <button type="button" class="btn-secundario" id="btn-abrir-tips-tf" style="width:100%; margin-top:8px;">
-      ${textoBtnTips}
-    </button>
+ tarjeta.innerHTML = `
     <button class="tarjeta-cerrar" id="tarjeta-cerrar-btn" aria-label="Cerrar">✕</button>
     <div style="display:flex; align-items:center; gap:8px; padding-right:32px; flex-wrap:wrap;">
       <div class="tienda-nombre">${iconoCat} ${tf.nombre}</div>
@@ -1304,11 +1301,15 @@ function mostrarTarjetaTianguis(tf) {
       <a class="btn-burbuja-icono btn-burbuja-maps" href="${urlMaps}" target="_blank" title="Cómo llegar en Google Maps" aria-label="Google Maps">${svgMaps}</a>
     </div>
 
+    <button type="button" class="btn-secundario" id="btn-abrir-tips-tf" style="width:100%; margin-top:8px;">
+      ${textoBtnTips}
+    </button>
+
     <div style="font-weight:700; font-size:13px; margin-top:10px;">Negocios aquí hoy (${presentes.length}):</div>
     <div style="max-height:140px; overflow-y:auto;">${listaHTML}</div>
     ${btnAsistenciaHTML}
   `;
-
+  
   document.getElementById("tarjeta-cerrar-btn").onclick = cerrarTarjetaMapa;
 
   document.getElementById("btn-mas-info-tf").onclick = () => {
